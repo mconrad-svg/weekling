@@ -16,10 +16,12 @@ export const stop = async () => { clearTimeout(timer); set = null; await queue; 
 const DENIED = '<h2>Notifications are off</h2><p>Your phone isn\'t letting Weekling send notifications. Turn them on in your phone\'s settings, under Weekling, then come back here.</p><button class="b" data-close>OK</button>';
 async function turnOn(s) { if (!(await notify.allow())) { await save({ ...s, on: false }); return ui.open(DENIED); } last = ''; await save({ ...s, on: true }); await refresh(); ui.close(); }
 export function settings() {
-  const s = { ...DEFAULTS, ...set }, on = !!set?.on, c = (n, v) => `<input type="checkbox" name="${n}" ${v ? 'checked' : ''}>`;
+  const s = { ...DEFAULTS, ...set }, on = set ? set.on : true, c = (n, v) => `<input type="checkbox" name="${n}" ${v ? 'checked' : ''}>`;
   ui.open(`<h2>Reminders</h2><form id="rem"><label class="rm">${c('daily', on && s.daily)}<span><b>Each day</b>Your list for today. Only sent when there's something on it.</span></label><label class="rt">At <input type="time" name="dailyAt" value="${s.dailyAt}" required></label>
 <label class="rm">${c('weekend', on && s.weekend)}<span><b>Each weekend</b>A nudge to plan the next week. Skipped if you already have.</span></label><div class="rt"><select name="weekendDay" aria-label="Day"><option value="5" ${s.weekendDay === 5 ? 'selected' : ''}>Saturday</option><option value="6" ${s.weekendDay === 6 ? 'selected' : ''}>Sunday</option></select> at <input type="time" name="weekendAt" aria-label="Weekend time" value="${s.weekendAt}" required></div>
 <label class="rm">${c('names', s.names)}<span><b>Show my tasks in the reminder</b>Turn off if others might see your phone</span></label><div class="row"><button class="b">Save</button><button type="button" class="g" data-close>Cancel</button></div></form>`);
+  // choosing a time means wanting that reminder
+  document.getElementById('rem').onchange = e => { const f = e.currentTarget, box = { dailyAt: 'daily', weekendAt: 'weekend', weekendDay: 'weekend' }[e.target.name]; if (box) f.elements[box].checked = true; };
   document.getElementById('rem').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), n = { daily: f.has('daily'), weekend: f.has('weekend'), names: f.has('names'), dailyAt: f.get('dailyAt'), weekendAt: f.get('weekendAt'), weekendDay: +f.get('weekendDay') };
     if (n.daily || n.weekend) return turnOn(n);

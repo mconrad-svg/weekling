@@ -36,6 +36,12 @@ async function guest() {
   await signIn(p, 'apple'); await p.waitForSelector('#aim'); await p.tap('#me'); await p.tap('[data-del]'); await p.tap('[data-v=yes]'); await p.waitForSelector('text=account is deleted'); ok('delete removes weeks, sign-in and Apple link', await dbCount(uid) === 0 && !(await uidOf('cy@example.com')) && await p.evaluate(() => window.REVOKED?.length === 1));
   await p.tap('[data-v=ok]'); await p.waitForSelector('.door'); ok('back at the door', true);
 }
+async function remindFirst() {
+  const p = await phone('ira'); await signIn(p); await begin(p); await p.fill('#add-p1', 'Buy limes'); await p.press('#add-p1', 'Enter'); await p.tap('.nest .it .t'); await p.selectOption('#fd', String((new Date().getDay() + 6) % 7)); await p.tap('#itf .b'); await p.waitForSelector('[data-rem=no]'); await p.tap('[data-rem=no]');
+  await p.tap('#me'); await p.tap('[data-rems]'); ok('after "No thanks" the boxes start off', !(await p.isChecked('[name=daily]'))); await p.fill('[name=dailyAt]', '23:58'); await p.locator('[name=dailyAt]').blur(); ok('choosing a time ticks its box', await p.isChecked('[name=daily]') && !(await p.isChecked('[name=weekend]')));
+  await p.tap('#rem .b'); await p.waitForFunction(() => window.NOTES.length); ok('and sets that reminder only', await p.evaluate(() => window.NOTES.every(n => n.id < 200) && JSON.stringify(window.NOTES).includes('Buy limes')));
+  const q = await phone('jo'); await signIn(q); await begin(q); await q.tap('#me'); await q.tap('[data-rems]'); ok('opened for the first time, both are ticked', await q.isChecked('[name=daily]') && await q.isChecked('[name=weekend]')); await q.tap('#rem .b'); await q.waitForFunction(() => window.NOTES.some(n => n.id >= 200)); ok('so Save turns them on', true);
+}
 async function remind() {
   const p = await phone('rae'); await signIn(p); await begin(p); await p.waitForTimeout(1500); ok('no reminder question on an empty week', await p.locator('[data-rem]').count() === 0);
   const addToday = async t => { await p.fill('#add-p1', t); await p.press('#add-p1', 'Enter'); await p.locator(`.nest .it:has-text("${t}") .t`).tap(); };
@@ -50,5 +56,5 @@ async function remind() {
   await p.waitForTimeout(800); await p.tap('#me'); await p.tap('[data-out]'); await p.waitForSelector('.door'); ok('signing out removes them', (await p.evaluate(() => window.NOTES.length)) === 0);
 }
 for (const u of ['http://127.0.0.1:8085/emulator/v1/projects/demo-weekling/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-weekling/accounts']) await fetch(u, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } }); // start clean
-await Promise.all([sync, guest, remind].map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 500)); })));
+await Promise.all([sync, guest, remind, remindFirst].map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 500)); })));
 if (errs.length) bad++; console.log('errors', errs); await b.close(); server.close(); process.exit(bad ? 1 : 0);

@@ -1,6 +1,6 @@
 /* Opens the installed Android app, starts a week, closes the app completely and checks the week is still there. */
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
-const { _android } = createRequire(import.meta.url)('playwright'), id = 'app.weekling.planner', sh = c => execSync('adb shell ' + c).toString();
+const { _android } = createRequire(import.meta.url)('playwright'), id = 'app.weekling.planner', sh = c => execSync('adb shell ' + c, { maxBuffer: 1 << 28 }).toString();
 const [d] = await _android.devices(); d.setDefaultTimeout(90000);
 const open = async () => { sh(`am start -W -n ${id}/.MainActivity`); const p = await (await d.webView({ pkg: id })).page(); p.setDefaultTimeout(60000); return p; };
 let p = await open(); 
