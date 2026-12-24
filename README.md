@@ -1,5 +1,7 @@
 # Weekling
 
-A weekly planner and journal shaped like one folded sheet of paper: five-minute mind sweep, four-way sorting, two weeks of two-hour blocks, a habit and mood chart, spare lists, meals, groceries and a journal. The method is inspired by the Weeksheet by Hello Emerson (helloemerson.com); the name, wording, artwork and code here are original.
+A weekly planner and journal built around a ring of seven segments, one per day. Clear your head against a seven-minute timer, sort thoughts one card at a time, place them in day columns that show how much room is left, fill habit rings, note moods and wrap up the week.
 
-Everything is in `index.html`, with no build step. Opened as a plain file or web page it saves in that browser only. Published as a Claude artifact it saves to the signed-in person's private storage.
+Everything is in `index.html`, with no build step. Opened as a plain web page it saves in that browser only. As a Claude artifact it saves to the signed-in person's private storage. Weeks saved by the first version are converted when opened.
+
+`brand/` holds the logo: `logo-on-dark`, `logo-on-light`, `logo-one-color`, `mark` and `app-icon`. Colors: teal `#0d4548`, yolk `#ffc933`, coral `#ff6a4d`, cream `#fff6df`. Typeface: Figtree.
