@@ -51,7 +51,7 @@ jobs:
         if: always()
         with: { name: shots-android, path: mobile/shots }
   iphone:
-    runs-on: macos-latest
+    runs-on: macos-26-intel # the newer Macs are often short in supply
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
