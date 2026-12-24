@@ -44,6 +44,9 @@ jobs:
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; sleep 10
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           node test/android.mjs || { adb logcat -d | grep -iE "capacitor|firebase|AndroidRuntime|weekling" | tail -60; exit 1; }
+      - name: Show the screenshots in the log
+        if: always()
+        run: for f in shots/*.png; do [ -f "$f" ] || continue; echo "PICTURE $f"; base64 -w 3000 "$f"; echo "END"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots-android, path: mobile/shots }
@@ -67,6 +70,9 @@ jobs:
           xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null; xcrun simctl install $U dd/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch $U app.weekling.planner; sleep 25; xcrun simctl io $U screenshot shots/iphone-1-first-open.png
           xcrun simctl spawn $U launchctl list | grep app.weekling.planner || { echo "The app closed by itself"; xcrun simctl spawn $U log show --last 2m --predicate 'process == "App"' | tail -60; exit 1; }
+      - name: Show the screenshots in the log
+        if: always()
+        run: for f in shots/*.png; do [ -f "$f" ] || continue; echo "PICTURE $f"; sips -s format jpeg -Z 1100 "$f" --out small.jpg > /dev/null; base64 -b 3000 -i small.jpg; echo "END"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots-iphone, path: mobile/shots }
