@@ -2,7 +2,7 @@
 
 *Plan your life, not your job.*
 
-**Try it: https://mconrad-svg.github.io/weekling/**
+**Try it: https://weekling.co/**
 
 A weekly planner and journal for life outside work, built around a ring of seven segments, one per day. Write down what you want to do this week, sort it one card at a time, place the cards in day columns that show how much room is left in the part of the day that is yours, fill habit rings, note moods and wrap up the week.
 

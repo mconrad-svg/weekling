@@ -113,7 +113,7 @@ function conv(o){if(o.v===2)return{...blank(),...o};const w=blank(),part=s=>s<3?
 let W={},cur=thisWk(),view='week',mode='load',col=null,remote={},whole={},dirty={},busy={},jd=wd(),undo=null,later=false,sample=null,q='',yr=wkNo(cur)[0],tm=null,actx=null,dls=null,jump=true;
 const wk=k=>W[k]||(W[k]=blank());
 /* saving: one document per week, only the changed fields, one write at a time */
-const touch=(k,...f)=>{if(sample)return;(dirty[k]??=new Set);f.forEach(x=>dirty[k].add(x));clearTimeout(touch.t);touch.t=setTimeout(flush,600)};
+const touch=(k,...f)=>{if(sample)return;(dirty[k]??=new Set);f.forEach(x=>dirty[k].add(x));clearTimeout(touch.t);touch.t=setTimeout(flush,600);tell()};
 async function flush(){const R=()=>sample?sample.W:W;for(const k of Object.keys(dirty)){if(busy[k]||!dirty[k].size)continue;
  if(mode==='local'){dirty[k].clear();try{localStorage.setItem('weekling:'+k,JSON.stringify(R()[k]))}catch{toast('This browser refused to save. Keep a copy.')}continue}
  if(mode!=='db')continue;
@@ -279,7 +279,10 @@ function demo(){const k=thisWk(),w=blank(),I=(t,p,e,d,s,o={})=>({id:uid(),t,p,e,
  const all={[k]:w};for(let n=1;n<34;n++){if(n%9===5)continue;const p=blank();p.started=p.brought=true;p.aim=['rest','finish the shelf','see friends'][n%3];p.mood=seven(d=>1+(n*7+d*5+n*d)%5);p.items=[I('Swim',2,1,1,2,D)];p.habits=w.habits.map(h=>({...h,on:seven(d=>(n+d)%2)}));all[add(k,-7*n)]=p}return all}
 /* ---------- opening ---------- */
 window.weeklingConvert=conv;
-function local(){mode='local';try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('weekling:'))W[k.slice(9)]=conv(JSON.parse(localStorage.getItem(k)))}}catch{}render();maybeTour()}
+/* what the phone apps' reminders need to know */
+const tell=()=>dispatchEvent(new Event('weekling'));
+window.weeklingApp={ready:()=>mode!=='load',busy:()=>!!(tour||sample||document.querySelector('dialog[open]')),weeks:()=>clone(sample?sample.W:W),show(k){if(tour)endTour();if(sample)A.unsample();cur=k;go('week');render();scrollTo(0,0)}};
+function local(){mode='local';try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('weekling:'))W[k.slice(9)]=conv(JSON.parse(localStorage.getItem(k)))}}catch{}render();maybeTour();tell()}
 async function open(saved={}){view=fromHash()||view;if(saved.cur){cur=saved.cur;jd=saved.jd??jd}if(saved.tm)tm=saved.tm;
  const restore=()=>{for(const k in saved.un||{}){if(saved.un[k].tasks||saved.un[k].blocks)continue;for(const f in saved.un[k])if(f in blank()){wk(k)[f]=saved.un[k][f];touch(k,f)}}saved.un={}};
  if(!window.claude?.use){local();return}
@@ -291,7 +294,7 @@ async function open(saved={}){view=fromHash()||view;if(saved.cur){cur=saved.cur;
  col.onSnapshot(s=>{if(s.metadata.fromCache&&mode==='load')return;const into=sample?sample.W:W;if(!s.metadata.fromCache)remote=Object.fromEntries(s.docs.map(d=>[d.id,1]));
   const st=s.docs.find(d=>d.id==='settings');if(st?.data().toured)toured=true;
   s.docs.forEach(d=>{if(!/^\d{4}-/.test(d.id))return;const raw=clone(d.data());if(raw.v!==2){if(whole[d.id]&&into[d.id])return;whole[d.id]=1}const v=conv(raw),o=into[d.id]||(into[d.id]=blank());for(const f in v)if(!dirty[d.id]?.has(f)&&!busy[d.id]?.has(f))o[f]=v[f]});
-  if(mode==='load'){clearTimeout(slow);mode='db';restore();render();maybeTour()}else if(!s.metadata.hasPendingWrites&&!sample)soft()},
+  if(mode==='load'){clearTimeout(slow);mode='db';restore();render();maybeTour()}else if(!s.metadata.hasPendingWrites&&!sample)soft();tell()},
  ()=>{clearTimeout(slow);if(mode==='load')app.innerHTML='<h2>Your weeks could not be opened</h2><p>Nothing was changed. Close this page and open it again.</p>';else{flush.bad=1;note('The connection to your saved weeks was lost. Copy anything new, then reopen this page.')}})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{const un={},R=sample?sample.W:W;for(const k in dirty){const f=new Set([...dirty[k],...(busy[k]||[])]);if(f.size)un[k]=clone(Object.fromEntries([...f].map(x=>[x,R[k][x]])))}return{cur:sample?sample.cur:cur,jd,tm,un}});
 hot?.ready?hot.ready(d=>open(d||{})):open(hot?.data||{});

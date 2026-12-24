@@ -9,6 +9,10 @@ The apps show the same `index.html` as the website. `src/` adds sign-in, private
 
 `firestore.rules` is what keeps people's weeks apart: an account can reach only its own, and only in the expected shape.
 
+## Reminders
+
+The phone apps can remind people of the day's list, on days that have one, and, at the weekend, to plan the next week (`src/reminders*.js`). The phone schedules them itself, two weeks ahead, and refreshes them whenever Weekling is used. The website has none.
+
 ## Turning on accounts
 
 Until the Firebase files exist, the apps open without sign-in and save on the device, for testing only. Never publish such a build.
@@ -18,10 +22,10 @@ Until the Firebase files exist, the apps open without sign-in and save on the de
 3. **Authentication > Sign-in method**: turn on Google and Apple. Add a support email when asked.
 4. **Apple** (developer.apple.com, paid membership): register the app id `app.weekling.planner` with *Sign in with Apple*. For Apple sign-in on Android and the website, also create a Services ID and a key, and enter them in Firebase's Apple settings with the return address Firebase shows.
 5. **Android fingerprints**: in Firebase's Android app settings, add the SHA-1 and SHA-256 of the key used to sign the app. For the store version these are in Play Console under app signing. Google sign-in fails on Android without them.
-6. **Download the files again** after steps 3 and 5: `google-services.json` and `GoogleService-Info.plist`. In GitHub, Settings > Secrets and variables > Actions, paste their contents as `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST`. On a computer, put them in `mobile/config/`, which git ignores.
+6. **Download the files again** after steps 3 and 5: `google-services.json` and `GoogleService-Info.plist`. In GitHub, Settings > Secrets and variables > Actions, paste their contents as `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST`. Also save the Android test key as `ANDROID_TEST_KEY` (a base64 debug keystore; its SHA-1 goes in step 5). It is only for test builds; the store version uses a different key. On a computer, put the Firebase files in `mobile/config/`, which git ignores.
 7. **Publish the rules**: paste `firestore.rules` into Firestore Database > Rules and press Publish, or run `npx firebase deploy --only firestore:rules --project <project id>`. Do this before anyone signs in.
 
-8. **The website**: in Firebase, add a third app of type Web and paste its settings into `firebase-config.js`. Set `apple` there to `true` once step 4 is done. These settings are meant to be public; the rules are what protect the data. Under Authentication > Settings > Authorized domains, add the website's address (now `mconrad-svg.github.io`). In Google Cloud > Credentials, limit the web key to that address and to the project's `firebaseapp.com` address.
+8. **The website**: in Firebase, add a third app of type Web and paste its settings into `firebase-config.js`. Set `apple` there to `true` once step 4 is done. These settings are meant to be public; the rules are what protect the data. Under Authentication > Settings > Authorized domains, add the website's address (`weekling.co` and `www.weekling.co`). In Google Cloud > Credentials, limit the web key to that address and to the project's `firebaseapp.com` address.
 
 ## On a computer
 

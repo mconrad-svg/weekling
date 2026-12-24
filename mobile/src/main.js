@@ -4,9 +4,9 @@ import { Preferences } from '@capacitor/preferences';
 import * as auth from './auth.js';
 import { cloudDb, moveIn, eraseCloud, forgetCloud } from './cloud.js';
 import * as platform from './platform.js';
-const { WEB, HERE, ON, downloads, backButton, readDevice, clearDevice } = platform;
+const { reminders, WEB, HERE, ON, downloads, backButton, readDevice, clearDevice } = platform;
 
-const ACCOUNTS = __ACCOUNTS__, PRIVACY = 'https://mconrad-svg.github.io/weekling/privacy.html';
+const ACCOUNTS = __ACCOUNTS__, PRIVACY = 'https://weekling.co/privacy.html';
 const pref = { get: async key => (await Preferences.get({ key })).value, set: (key, value) => Preferences.set({ key, value }), drop: key => Preferences.remove({ key }) };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let started = false, user = null, cloud = null, box, leaving = false;
@@ -45,7 +45,7 @@ function welcome() {
 }
 /* the account's copy on this device goes too; if another tab still holds it, the next start clears it */
 const forget = async () => { if (await forgetCloud()) await pref.drop('forget'); };
-async function leave() { leaving = true; await cloud?.close(); await pref.set('forget', '1'); await auth.signOut(); await forget(); location.reload(); }
+async function leave() { leaving = true; await cloud?.close(); await reminders?.stop(); await pref.set('forget', '1'); await auth.signOut(); await forget(); location.reload(); }
 async function deleteAccount() {
   const which = user.providerData?.some(p => p.providerId === 'apple.com') ? 'apple' : 'google';
   if (await ask(`<h2>Delete your account?</h2><p>This permanently deletes your account and every week, note, habit and list in it, on all your devices. It can't be undone.</p><p>You'll be asked to sign in once more to confirm it's you.</p><div class="row"><button class="b danger" data-v="yes">Delete everything</button><button class="g" data-v="">Keep my account</button></div>`) !== 'yes') { box.close(); return; }
@@ -53,11 +53,11 @@ async function deleteAccount() {
   let gone = false; leaving = true;
   try {
     const r = await auth.signIn(which);
-    if (r.user?.uid !== user.uid) { await cloud.close(); await pref.set('forget', '1'); await auth.signOut(); await forget(); await ask('<h2>That was a different account</h2><p>Nothing was deleted. To be safe, you\'ve been signed out. Sign in to the account you want to delete and try again.</p><button class="b" data-v="ok">OK</button>', true); return location.reload(); }
+    if (r.user?.uid !== user.uid) { await cloud.close(); await reminders?.stop(); await pref.set('forget', '1'); await auth.signOut(); await forget(); await ask('<h2>That was a different account</h2><p>Nothing was deleted. To be safe, you\'ve been signed out. Sign in to the account you want to delete and try again.</p><button class="b" data-v="ok">OK</button>', true); return location.reload(); }
     say('Deleting…'); await cloud.close(); await eraseCloud(user.uid); gone = true;
     const c = r.credential || {}, token = which === 'apple' && (c.authorizationCode || c.accessToken);
     if (token) await auth.revoke(token).catch(() => {});
-    await pref.set('forget', '1'); await auth.deleteUser(); await forget();
+    await reminders?.stop(); await pref.set('forget', '1'); await auth.deleteUser(); await forget();
     await ask(`<h2>Your account is deleted</h2><p>Your weeks are gone from our database and ${HERE}.</p><button class="b" data-v="ok">OK</button>`, true); location.reload();
   } catch (e) {
     if (stopped(e)) { leaving = false; return box.close(); }
@@ -66,12 +66,13 @@ async function deleteAccount() {
 }
 function account() {
   const how = user.providerData?.some(p => p.providerId === 'apple.com') ? 'Apple' : 'Google';
-  open(`<h2>Your account</h2><p>Signed in with ${how}${user.email ? `<br><b>${esc(user.email)}</b>` : ''}</p><p class="soft">${navigator.onLine === false ? `You're offline. Changes are kept ${ON} and sent when you're back.` : cloud.waiting() ? 'Sending your latest changes…' : 'Your weeks are saved to your account.'}</p><div class="row"><button class="b" data-close>Done</button><button class="g" data-out>Sign out</button></div>${legal}<button class="lnk quiet" data-del>Delete my account</button>`);
+  open(`<h2>Your account</h2><p>Signed in with ${how}${user.email ? `<br><b>${esc(user.email)}</b>` : ''}</p><p class="soft">${navigator.onLine === false ? `You're offline. Changes are kept ${ON} and sent when you're back.` : cloud.waiting() ? 'Sending your latest changes…' : 'Your weeks are saved to your account.'}</p><div class="row"><button class="b" data-close>Done</button>${reminders ? '<button class="g" data-rems>Reminders</button>' : ''}<button class="g" data-out>Sign out</button></div>${legal}<button class="lnk quiet" data-del>Delete my account</button>`);
 }
 async function clicked(e) {
   const t = e.target, si = t.closest('[data-si]');
   if (si) return void signIn(si.dataset.si);
   if (t.closest('[data-close]')) return box.close();
+  if (t.closest('[data-rems]')) return reminders.settings();
   if (t.closest('[data-del]')) return deleteAccount();
   if (t.closest('[data-out]')) {
     if (cloud.waiting() && await ask(`<h2>Some changes haven't been sent</h2><p>Your latest changes are still only ${ON}. If you sign out now, they'll be lost.</p><div class="row"><button class="b" data-v="">Stay signed in</button><button class="g" data-v="yes">Sign out anyway</button></div>`) !== 'yes') return box.close();
@@ -91,9 +92,9 @@ async function boot() {
     const n = document.createElement('p'); n.id = 'unsent'; n.hidden = true; n.setAttribute('role', 'alert'); n.textContent = 'A change could not be saved to your account. Copy anything new, then close and reopen Weekling.'; document.querySelector('main').prepend(n);
     user = await auth.current(); if (await pref.get('forget')) await forget();
     started = true;
-    if (!user) await welcome();
+    if (!user) { await reminders?.stop(); await welcome(); }
   }
-  backButton();
+  backButton(); await reminders?.start({ box, open, close: () => { if (box.open) box.close(); } });
   if (!user) return { db: await platform.deviceDb(), user: { id: async () => 'phone' }, downloads };
   if ((await pref.get('moving')) === user.uid) {
     try { await moveIn(user.uid, await readDevice()); await clearDevice(); await pref.drop('moving'); }

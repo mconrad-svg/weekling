@@ -33,13 +33,8 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
-      - name: Add the real Firebase files, if they have been saved as secrets
-        env: { ANDROID_FILE: "${{ secrets.GOOGLE_SERVICES_JSON }}", IPHONE_FILE: "${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}" }
-        run: if [ -n "$ANDROID_FILE" ] && [ -n "$IPHONE_FILE" ]; then printf %s "$ANDROID_FILE" > config/google-services.json; printf %s "$IPHONE_FILE" > config/GoogleService-Info.plist; fi
       - run: npm ci && npm i --no-save playwright && npm run sync
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
-      - uses: actions/upload-artifact@v4
-        with: { name: weekling-android, path: mobile/android/app/build/outputs/apk/debug/app-debug.apk }
       - name: Open it on a simulated phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -49,6 +44,17 @@ jobs:
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; sleep 10
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           node test/android.mjs || { adb logcat -d | grep -iE "capacitor|firebase|AndroidRuntime|weekling" | tail -60; exit 1; }
+      - name: Build the real app, once the Firebase files and test key have been saved as secrets
+        env: { ANDROID_FILE: "${{ secrets.GOOGLE_SERVICES_JSON }}", IPHONE_FILE: "${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}", KEY: "${{ secrets.ANDROID_TEST_KEY }}" }
+        run: |
+          if [ -z "$ANDROID_FILE" ] || [ -z "$IPHONE_FILE" ] || [ -z "$KEY" ]; then echo "Not all three secrets are saved yet, so there is no real app to build."; exit 0; fi
+          printf %s "$ANDROID_FILE" > config/google-services.json; printf %s "$IPHONE_FILE" > config/GoogleService-Info.plist
+          printf %s "$KEY" | tr -d '[:space:]' | base64 -d > ~/.android/debug.keystore; keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep SHA1:
+          npm run sync; (cd android && ./gradlew assembleDebug --no-daemon -q); export PATH=$ANDROID_HOME/platform-tools:$PATH
+          adb uninstall app.weekling.planner; adb install android/app/build/outputs/apk/debug/app-debug.apk; node test/android.mjs --accounts; touch real
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('mobile/real') != ''
+        with: { name: weekling-android, path: mobile/android/app/build/outputs/apk/debug/app-debug.apk }
       - name: Show the screenshots in the log
         if: always()
         run: for f in shots/*.png; do [ -f "$f" ] || continue; echo "PICTURE $f"; base64 -w 3000 "$f"; echo "END"; done
