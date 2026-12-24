@@ -54,4 +54,4 @@ export async function eraseCloud(uid) {
     await store.writeBatch({ operations: snapshots.slice(i, i + 400).map(d => ({ type: 'delete', reference: path(uid, d.id) })) });
 }
 /* removes the signed-out person's copy from the phone */
-export async function forgetCloud() { await store.terminate().catch(() => {}); await store.clearPersistence().catch(() => {}); }
+export async function forgetCloud() { await store.terminate().catch(() => {}); return store.clearPersistence().then(() => true, () => false); }
