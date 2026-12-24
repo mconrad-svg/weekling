@@ -4,9 +4,9 @@ import { createRequire } from 'node:module'; import { createServer } from 'node:
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = createRequire((process.env.NODE_PATH || '/opt/node22/lib/node_modules').split(':')[0] + '/x.js')('playwright'); }
 const { chromium, devices } = pw, dir = p => new URL(p, import.meta.url), shots = process.env.SHOTS, popup = process.argv.includes('--popup'), type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
 const serve = (port, find) => createServer(async (q, r) => { const f = q.url.split('?')[0].slice(1) || 'index.html'; try { const b = await find(f); r.writeHead(200, { 'content-type': type[f.split('.').pop()] || 'text/plain' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(port);
-const CONFIG = "window.WEEKLING_FIREBASE={apiKey:'fake',projectId:'demo-weekling',appId:'x',authDomain:'localhost',emulator:true}";
+const CONFIG = "window.WEEKLING_FIREBASE={apiKey:'fake',projectId:'demo-weekling',appId:'x',authDomain:'localhost',emulator:true,apple:true}";
 serve(8131, f => f === 'firebase-config.js' ? CONFIG : readFile(existsSync(dir('../www-site/' + f)) ? dir('../www-site/' + f) : dir('../../' + f)));
-serve(8132, f => readFile(dir('../../' + f))); serve(8133, f => readFile(dir('../www/' + f)));
+serve(8132, f => f === 'firebase-config.js' ? 'window.WEEKLING_FIREBASE=null' : readFile(dir('../../' + f))); serve(8133, f => readFile(dir('../www/' + f)));
 const SITE = 'http://localhost:8131/', b = await chromium.launch(), errs = []; let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n); };
 const watch = p => { p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); return p; };
 const fresh = async (who, o = { viewport: { width: 1240, height: 860 } }) => { const c = await b.newContext(o); await c.addInitScript(w => { window.PERSON ||= w; localStorage.setItem('weekling-tour', '1'); }, who); return c; };
@@ -17,6 +17,7 @@ const cached = p => p.evaluate(async () => { let n = 0; for (const d of await in
 const users = async () => (await (await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-weekling/accounts:query', { method: 'POST', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' })).json()).userInfo || [];
 
 async function off() { const p = await go(await fresh('x'), 'http://localhost:8132/'); ok('no Firebase settings: website as before', await p.locator('#me').count() === 0 && /this browser only/.test(await p.innerText('body')) && !(await p.evaluate(() => window.claude))); }
+async function noApple() { const c = await fresh('x'), p = watch(await c.newPage()); await p.route('**/firebase-config.js', r => r.fulfill({ contentType: 'text/javascript', body: CONFIG.replace('apple:true', 'apple:false') })); await p.goto(SITE); await p.click('#me'); ok('no Apple button until Apple is set up', await p.locator('#acct .apple').count() === 0 && await p.locator('#acct .google').count() === 1); }
 async function together() {
   const c = await fresh('ann'), p = await go(c); ok('website opens without a sign-in wall', await p.locator('.door').count() === 0 && await p.innerText('#me') === 'Sign in' && /this browser only/.test(await p.innerText('body')));
   await begin(p); await p.fill('#aim', 'from the browser'); await p.waitForTimeout(900);
@@ -44,5 +45,5 @@ async function realWindow() {
   }
 }
 for (const u of ['http://127.0.0.1:8085/emulator/v1/projects/demo-weekling/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-weekling/accounts']) await fetch(u, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
-await Promise.all((popup ? [realWindow] : [off, together, leaving]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
+await Promise.all((popup ? [realWindow] : [off, noApple, together, leaving]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
 if (errs.length) bad++; console.log('errors', errs); await b.close(); process.exit(bad ? 1 : 0);

@@ -4,7 +4,7 @@ import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithPopup, Goog
 import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 let a;
 export const start = async () => {
-  const { emulator, ...config } = window.WEEKLING_FIREBASE, app = initializeApp(config); a = getAuth(app);
+  const { emulator, apple, ...config } = window.WEEKLING_FIREBASE, app = initializeApp(config); a = getAuth(app);
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
   if (emulator) { connectAuthEmulator(a, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8085); }
   await a.authStateReady();
