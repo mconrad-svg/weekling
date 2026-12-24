@@ -15,6 +15,13 @@ service cloud.firestore {
         && (!('wrap' in d) || d.wrap is map)
         && (!('cap' in d) || d.cap == null || (d.cap is list && d.cap.size() == 7));
     }
+    // Messages from support.html: anyone can send one, nobody can read them here. The owner reads them in the Firebase console.
+    match /feedback/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['text','reply','from','at']) && request.resource.data.keys().hasAll(['text','from','at'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+        && text(request.resource.data, 'reply', 200)
+        && request.resource.data.from in ['app','website'] && request.resource.data.at == request.time;
+    }
     match /users/{uid}/weeks/{id} {
       allow read, delete: if mine(uid);
       allow create, update: if mine(uid) && (

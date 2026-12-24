@@ -6,7 +6,7 @@ import { cloudDb, moveIn, eraseCloud, forgetCloud } from './cloud.js';
 import * as platform from './platform.js';
 const { reminders, WEB, HERE, ON, downloads, backButton, readDevice, clearDevice } = platform;
 
-const ACCOUNTS = __ACCOUNTS__, PRIVACY = 'https://weekling.co/privacy.html';
+const ACCOUNTS = __ACCOUNTS__, PRIVACY = 'https://weekling.co/privacy.html', HELP = 'https://weekling.co/support.html';
 const pref = { get: async key => (await Preferences.get({ key })).value, set: (key, value) => Preferences.set({ key, value }), drop: key => Preferences.remove({ key }) };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let started = false, user = null, cloud = null, box, leaving = false;
@@ -15,7 +15,7 @@ let started = false, user = null, cloud = null, box, leaving = false;
 const APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.05 12.54c-.03-2.7 2.2-4 2.3-4.06-1.26-1.83-3.2-2.08-3.9-2.11-1.65-.17-3.23.97-4.07.97-.84 0-2.13-.95-3.5-.92-1.8.03-3.47 1.05-4.4 2.66-1.88 3.25-.48 8.06 1.34 10.7.9 1.29 1.96 2.74 3.35 2.69 1.35-.06 1.86-.87 3.49-.87 1.62 0 2.08.87 3.5.84 1.45-.02 2.37-1.31 3.25-2.61 1.03-1.5 1.45-2.95 1.47-3.02-.03-.01-2.81-1.08-2.83-4.27zM14.37 4.6c.74-.9 1.24-2.14 1.1-3.38-1.06.04-2.36.71-3.12 1.6-.68.79-1.28 2.06-1.12 3.27 1.19.09 2.4-.6 3.14-1.49z"/></svg>';
 const GOOGLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.87c2.26-2.09 3.56-5.17 3.56-8.87z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.87-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58V6.62H1.29a12 12 0 0 0 0 10.76z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.97 11.97 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"/></svg>';
 const buttons = `${!(WEB ? window.WEEKLING_FIREBASE.apple : __APPLE__) ? '' : `<button class="si apple" data-si="apple">${APPLE}<span>Continue with Apple</span></button>`}<button class="si google" data-si="google">${GOOGLE}<span>Continue with Google</span></button>`;
-const legal = `<p class="fine">Your weeks are private to your account. <a href="${PRIVACY}" target="_blank" rel="noopener">Privacy policy</a></p>`;
+const legal = `<p class="fine">Your weeks are private to your account. <a href="${PRIVACY}" target="_blank" rel="noopener">Privacy policy</a> <a href="${HELP}${WEB ? '' : '?from=app'}" target="_blank" rel="noopener">Help and feedback</a></p>`;
 function open(html, locked) { box.dataset.locked = locked ? '1' : ''; box.innerHTML = html; if (!box.open) box.showModal(); }
 const say = t => { const e = box.querySelector('.say'); if (e) e.textContent = t; };
 /* shows some choices and waits for one; closing the dialog answers null */
@@ -90,7 +90,7 @@ async function boot() {
     await auth.start();
     const b = document.createElement('button'); b.id = 'me'; b.className = 'lnk'; b.textContent = 'Account'; if (WEB) auth.onChange(uid => { if (started && !leaving && uid !== (user?.uid || null)) location.reload(); }); b.onclick = account; document.getElementById('nav').before(b);
     const n = document.createElement('p'); n.id = 'unsent'; n.hidden = true; n.setAttribute('role', 'alert'); n.textContent = 'A change could not be saved to your account. Copy anything new, then close and reopen Weekling.'; document.querySelector('main').prepend(n);
-    if (WEB) document.body.insertAdjacentHTML('beforeend', `<footer id="foot"><div class="w"><p><b>Weekling</b> Plan your life, not your job.</p><p><a href="${PRIVACY}">Privacy</a><span>© ${new Date().getFullYear()} Weekling</span></p></div></footer>`);
+    if (WEB) document.body.insertAdjacentHTML('beforeend', `<footer id="foot"><div class="w"><p><b>Weekling</b> Plan your life, not your job.</p><p><a href="${HELP}">Help and feedback</a><a href="${PRIVACY}">Privacy</a><span>© ${new Date().getFullYear()} Weekling</span></p></div></footer>`);
     user = await auth.current(); if (await pref.get('forget')) await forget();
     started = true;
     if (!user) { await reminders?.stop(); await welcome(); }

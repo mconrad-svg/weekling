@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weekling help and feedback</title>
+<style>body{font:17px/1.6 system-ui,sans-serif;color:#0b3032;background:#fff6df;margin:0;padding:32px 20px 64px}main{max-width:680px;margin:auto}h1{font-size:34px;line-height:1.15}h2{font-size:21px;margin-top:32px}a{color:#0d4548}h3{font-size:17px;margin:20px 0 4px}h3+p{margin-top:0}label{display:block;font-weight:600;margin:16px 0}label small{font-weight:400;font-size:15px}textarea,input{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px 14px;border:1px solid #0b303266;border-radius:12px;background:#fff;color:inherit;font:inherit;font-weight:400}textarea{min-height:140px;resize:vertical}button{min-height:48px;padding:0 24px;border:0;border-radius:99px;background:#ffc933;color:#0b3032;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.6}:focus-visible{outline:3px solid #0d4548;outline-offset:2px}#say{font-weight:600;min-height:1.6em}</style></head>
+<body><main>
+<p><a href="./">Weekling</a></p>
+<h1>Help and feedback</h1>
+<h2>Write to us</h2>
+<div id="send"><p>Something broken, confusing or missing? Tell us.</p>
+<form><label>Your message<textarea name="text" required maxlength="4000"></textarea></label>
+<label>How can we reach you? <small>Optional, only if you'd like a reply</small><input name="reply" maxlength="200" autocomplete="email"></label>
+<button>Send</button></form></div>
+<p id="say" role="status"></p>
+<p>Your message isn't linked to your account. See <a href="privacy.html">the privacy policy</a>.</p>
+<h2>Common questions</h2>
+<h3>How do I start?</h3><p>Sign in, then tap <b>How it works</b> at the top for a short tour.</p>
+<h3>Can I use Weekling on more than one device?</h3><p>Yes. Sign in to the same account on each one and your weeks will be there.</p>
+<h3>Does it work offline?</h3><p>Once you've signed in on a device, you can keep planning with Weekling open. Changes are sent when you're back online.</p>
+<h3>How do reminders work?</h3><p>They're in the phone apps, under <b>Account</b>, then <b>Reminders</b>. You get your list on days when something is on it, and a nudge at the weekend to plan the next week. If they don't arrive, check that notifications are allowed for Weekling in your phone's settings.</p>
+<h3>The sign-in window doesn't open</h3><p>Allow pop-ups for weekling.co in your browser, then try again.</p>
+<h3>How do I delete my account?</h3><p>See <a href="delete-account.html">how to delete your account</a>.</p>
+</main>
+<script src="firebase-config.js"></script>
+<script>
+/* Saves the message with the same database as the accounts. The rules let anyone send one and nobody read them. */
+const F = window.WEEKLING_FIREBASE, form = document.querySelector('form'), say = t => { document.getElementById('say').textContent = t; };
+if (!F) document.getElementById('send').hidden = true;
+form.onsubmit = async e => {
+  e.preventDefault(); const b = form.querySelector('button'), text = form.elements.text.value.trim(), reply = form.elements.reply.value.trim();
+  if (!text) return form.elements.text.focus();
+  b.disabled = true; say('Sending…');
+  const root = `projects/${F.projectId}/databases/(default)/documents`, id = [...crypto.getRandomValues(new Uint8Array(15))].map(n => n.toString(16).padStart(2, '0')).join('');
+  const fields = { text: { stringValue: text }, from: { stringValue: /[?&]from=app\b/.test(location.search) ? 'app' : 'website' }, ...(reply && { reply: { stringValue: reply } }) };
+  try {
+    const r = await fetch(`${F.emulator ? 'http://127.0.0.1:8085' : 'https://firestore.googleapis.com'}/v1/${root}:commit?key=${F.apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: `${root}/feedback/${id}`, fields }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+    if (!r.ok) throw new Error(r.status);
+    form.reset(); form.hidden = true; say(`Thank you. Your message was sent.${reply ? '' : ' You didn\'t leave a way to reach you, so we can\'t reply.'}`);
+  } catch { say('That didn\'t send. Check your connection and try again. Your message is still here.'); }
+  b.disabled = false;
+};
+</script></body></html>

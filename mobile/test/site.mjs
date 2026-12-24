@@ -17,11 +17,20 @@ const cached = p => p.evaluate(async () => { let n = 0; for (const d of await in
 const users = async () => (await (await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-weekling/accounts:query', { method: 'POST', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' })).json()).userInfo || [];
 
 async function off() { const p = await go(await fresh('x'), 'http://localhost:8132/'); ok('no Firebase settings: website as before', await p.locator('#me').count() === 0 && !(await p.evaluate(() => window.claude))); }
+async function feedback() {
+  for (const [q, from] of [['', 'website'], ['?from=app', 'app']]) {
+    const c = await fresh('x', q ? devices['iPhone 13'] : undefined), p = watch(await c.newPage()); await p.goto(SITE + 'support.html' + q); await p.fill('[name=text]', 'Nice <b>rings</b> ' + from); if (q) await p.fill('[name=reply]', 'pat'); if (shots) await p.screenshot({ path: `${shots}/help-${from}.png`, fullPage: true });
+    await c.setOffline(true); await p.click('form button'); await p.waitForFunction(() => /didn't send/.test(document.getElementById('say').textContent)); ok('offline: message kept, ' + from, (await p.inputValue('[name=text]')).startsWith('Nice')); await c.setOffline(false);
+    await p.click('form button'); await p.waitForFunction(() => /Thank you/.test(document.getElementById('say').textContent));
+    const d = (await (await fetch('http://127.0.0.1:8085/v1/projects/demo-weekling/databases/(default)/documents/feedback', { headers: { Authorization: 'Bearer owner' } })).json()).documents.find(d => d.fields.from.stringValue === from);
+    ok('feedback arrives, ' + from, d.fields.text.stringValue === 'Nice <b>rings</b> ' + from && Math.abs(Date.now() - Date.parse(d.fields.at.timestampValue)) < 6e4 && (d.fields.reply?.stringValue || '') === (q ? 'pat' : ''));
+  }
+}
 async function footer() {
   for (const [name, o] of [['wide', { viewport: { width: 1240, height: 860 } }], ['narrow', devices['iPhone 13']]]) {
     const p = await go(await fresh('foot' + name, o)); await p.click('[data-si=google]'); await signed(p); await begin(p); if (shots) { await p.locator('#foot').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${shots}/foot-${name}.png` }); }
     const bad = []; for (const v of ['week', 'clear', 'notes', 'lists', 'year']) { if (!(await p.locator(`#nav a[href="#${v}"]`).count())) { bad.push('no ' + v); continue; } await p.click(`#nav a[href="#${v}"]`); await p.waitForTimeout(150); const m = await p.evaluate(() => { const f = document.getElementById('foot').getBoundingClientRect(), d = document.documentElement; return [Math.round(d.scrollHeight - f.bottom - scrollY), d.scrollWidth - d.clientWidth, Math.round(f.top - document.querySelector('main').getBoundingClientRect().bottom)]; }); if (m.some(n => Math.abs(n) > 1)) bad.push(v + m); if (shots) await p.screenshot({ path: `${shots}/foot-${name}-${v}.png`, fullPage: true }); }
-    ok(`footer ends every page, ${name} ${bad.join(' ')}`, !bad.length && await p.locator('#foot a').getAttribute('href') === 'https://weekling.co/privacy.html' && !(await p.innerText('#foot')).includes('@'));
+    ok(`footer ends every page, ${name} ${bad.join(' ')}`, !bad.length && (await p.locator('#foot a').evaluateAll(L => L.map(a => a.href).join())) === 'https://weekling.co/support.html,https://weekling.co/privacy.html' && !(await p.innerText('#foot')).includes('@'));
   }
   const ph = await go(await fresh('footapp', devices['iPhone 13']), 'http://localhost:8133/'); ok('no footer in the phone app', await ph.locator('#foot').count() === 0);
 }
@@ -53,5 +62,5 @@ async function realWindow() {
   }
 }
 for (const u of ['http://127.0.0.1:8085/emulator/v1/projects/demo-weekling/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-weekling/accounts']) await fetch(u, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
-await Promise.all((popup ? [realWindow] : [off, noApple, together, leaving, footer]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
+await Promise.all((popup ? [realWindow] : [off, noApple, together, leaving, footer, feedback]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
 if (errs.length) bad++; console.log('errors', errs); await b.close(); process.exit(bad ? 1 : 0);
