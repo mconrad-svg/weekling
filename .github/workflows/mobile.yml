@@ -28,6 +28,9 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
+      - name: Add the real Firebase files, if they have been saved as secrets
+        env: { ANDROID_FILE: "${{ secrets.GOOGLE_SERVICES_JSON }}", IPHONE_FILE: "${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}" }
+        run: if [ -n "$ANDROID_FILE" ] && [ -n "$IPHONE_FILE" ]; then printf %s "$ANDROID_FILE" > config/google-services.json; printf %s "$IPHONE_FILE" > config/GoogleService-Info.plist; fi
       - run: npm ci && npm i --no-save playwright && npm run sync
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
       - uses: actions/upload-artifact@v4
@@ -35,8 +38,8 @@ jobs:
       - name: Open it on a simulated phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          T=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-35;google_apis;x86_64"; yes | $T/sdkmanager --install "$I" emulator platform-tools > /dev/null
-          echo no | $T/avdmanager create avd -n p -k "$I" -d pixel_7; export PATH=$ANDROID_HOME/platform-tools:$PATH; mkdir -p shots
+          T=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-35;google_apis;x86_64"; { yes || true; } 2>/dev/null | $T/sdkmanager --install "$I" emulator platform-tools > /dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; echo no | $T/avdmanager create avd -n p -k "$I" -d pixel_7; export PATH=$ANDROID_HOME/platform-tools:$PATH; mkdir -p shots
           nohup $ANDROID_HOME/emulator/emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > emu.txt 2>&1 &
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; sleep 10
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
@@ -51,6 +54,9 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - name: Add the real Firebase files, if they have been saved as secrets
+        env: { ANDROID_FILE: "${{ secrets.GOOGLE_SERVICES_JSON }}", IPHONE_FILE: "${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}" }
+        run: if [ -n "$ANDROID_FILE" ] && [ -n "$IPHONE_FILE" ]; then printf %s "$ANDROID_FILE" > config/google-services.json; printf %s "$IPHONE_FILE" > config/GoogleService-Info.plist; fi
       - run: xcodebuild -version && npm ci && npm run sync
       - run: |
           set -o pipefail
