@@ -17,7 +17,7 @@ const DENIED = '<h2>Notifications are off</h2><p>Your phone isn\'t letting Weekl
 async function turnOn(s) { if (!(await notify.allow())) { await save({ ...s, on: false }); return ui.open(DENIED); } last = ''; await save({ ...s, on: true }); await refresh(); ui.close(); }
 export function settings() {
   const s = { ...DEFAULTS, ...set }, on = !!set?.on, c = (n, v) => `<input type="checkbox" name="${n}" ${v ? 'checked' : ''}>`;
-  ui.open(`<h2>Reminders</h2><form id="rem"><label class="rm">${c('daily', on && s.daily)}<span><b>Each day</b>What's on your list for today</span></label><label class="rt">At <input type="time" name="dailyAt" value="${s.dailyAt}" required></label>
+  ui.open(`<h2>Reminders</h2><form id="rem"><label class="rm">${c('daily', on && s.daily)}<span><b>Each day</b>Your list for today. Only sent when there's something on it.</span></label><label class="rt">At <input type="time" name="dailyAt" value="${s.dailyAt}" required></label>
 <label class="rm">${c('weekend', on && s.weekend)}<span><b>Each weekend</b>A nudge to plan the next week. Skipped if you already have.</span></label><div class="rt"><select name="weekendDay" aria-label="Day"><option value="5" ${s.weekendDay === 5 ? 'selected' : ''}>Saturday</option><option value="6" ${s.weekendDay === 6 ? 'selected' : ''}>Sunday</option></select> at <input type="time" name="weekendAt" aria-label="Weekend time" value="${s.weekendAt}" required></div>
 <label class="rm">${c('names', s.names)}<span><b>Show my tasks in the reminder</b>Turn off if others might see your phone</span></label><div class="row"><button class="b">Save</button><button type="button" class="g" data-close>Cancel</button></div></form>`);
   document.getElementById('rem').onsubmit = async e => {
@@ -31,7 +31,7 @@ function offer() {
   if (set || offered || document.querySelector('dialog[open]') || planner().busy()) return;
   if (!Object.values(planner().weeks()).some(w => w.started && w.items.some(i => i.d != null))) return;
   offered = true;
-  ui.open('<h2>Want a reminder?</h2><p>Weekling can send you today\'s list each morning at 8, and a nudge on Sunday afternoon to plan the next week. You can change the times.</p><div class="row"><button class="b" data-rem="on">Turn on reminders</button><button class="g" data-rem="no">No thanks</button></div><p class="fine">You can change this later under Account.</p>');
+  ui.open('<h2>Want a reminder?</h2><p>Weekling can send you your list at 8 on days when there\'s something on it, and a nudge on Sunday afternoon to plan the next week. You can change the times.</p><div class="row"><button class="b" data-rem="on">Turn on reminders</button><button class="g" data-rem="no">No thanks</button></div><p class="fine">You can change this later under Account.</p>');
 }
 const visit = () => { if (goTo && planner()?.ready()) { const k = goTo; goTo = null; if (ui.close) ui.close(); planner().show(k); } };
 export async function start(dialog) {

@@ -11,9 +11,9 @@ export function plan(weeks, set, now = new Date()) {
   const week = n => iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n - (wd + n) % 7));
   if (set.daily) for (let n = 0; n < 14; n++) { // two weeks ahead; refreshed whenever Weekling is used, and quiet after that
     const when = at(now, n, set.dailyAt); if (when <= now) continue;
-    const k = week(n), w = weeks[k], L = w?.started ? left(w, (wd + n) % 7) : null;
-    out.push({ id: 100 + n, at: when, week: k, title: L?.length ? (L.length === 1 ? 'One thing for today' : `${L.length} things for today`) : 'Good morning from Weekling'.replace('Good morning', +set.dailyAt.slice(0, 2) < 12 ? 'Good morning' : 'Hello'),
-      body: !L ? 'This week isn\'t planned yet. Take a few minutes to set it up.' : !L.length ? 'Nothing on your list today. Anything you\'d like to make room for?' : set.names ? list(L) : 'Open Weekling to see your list.' });
+    const k = week(n), w = weeks[k], L = w?.started ? left(w, (wd + n) % 7) : [];
+    if (!L.length) continue; // only on days with something to do
+    out.push({ id: 100 + n, at: when, week: k, title: L.length === 1 ? 'One thing for today' : `${L.length} things for today`, body: set.names ? list(L) : 'Open Weekling to see your list.' });
   }
   if (set.weekend) for (let n = 0; n < 28; n++) {
     if ((wd + n) % 7 !== set.weekendDay) continue;

@@ -11,7 +11,7 @@ The apps show the same `index.html` as the website. `src/` adds sign-in, private
 
 ## Reminders
 
-The phone apps can remind people of the day's list and, at the weekend, to plan the next week (`src/reminders*.js`). The phone schedules them itself, two weeks ahead, and refreshes them whenever Weekling is used. The website has none.
+The phone apps can remind people of the day's list, on days that have one, and, at the weekend, to plan the next week (`src/reminders*.js`). The phone schedules them itself, two weeks ahead, and refreshes them whenever Weekling is used. The website has none.
 
 ## Turning on accounts
 
