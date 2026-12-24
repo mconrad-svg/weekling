@@ -90,6 +90,7 @@ async function boot() {
     await auth.start();
     const b = document.createElement('button'); b.id = 'me'; b.className = 'lnk'; b.textContent = 'Account'; if (WEB) auth.onChange(uid => { if (started && !leaving && uid !== (user?.uid || null)) location.reload(); }); b.onclick = account; document.getElementById('nav').before(b);
     const n = document.createElement('p'); n.id = 'unsent'; n.hidden = true; n.setAttribute('role', 'alert'); n.textContent = 'A change could not be saved to your account. Copy anything new, then close and reopen Weekling.'; document.querySelector('main').prepend(n);
+    if (WEB) document.body.insertAdjacentHTML('beforeend', `<footer id="foot"><div class="w"><p><b>Weekling</b> Plan your life, not your job.</p><p><a href="${PRIVACY}">Privacy</a><span>© ${new Date().getFullYear()} Weekling</span></p></div></footer>`);
     user = await auth.current(); if (await pref.get('forget')) await forget();
     started = true;
     if (!user) { await reminders?.stop(); await welcome(); }

@@ -17,6 +17,14 @@ const cached = p => p.evaluate(async () => { let n = 0; for (const d of await in
 const users = async () => (await (await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-weekling/accounts:query', { method: 'POST', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' })).json()).userInfo || [];
 
 async function off() { const p = await go(await fresh('x'), 'http://localhost:8132/'); ok('no Firebase settings: website as before', await p.locator('#me').count() === 0 && !(await p.evaluate(() => window.claude))); }
+async function footer() {
+  for (const [name, o] of [['wide', { viewport: { width: 1240, height: 860 } }], ['narrow', devices['iPhone 13']]]) {
+    const p = await go(await fresh('foot' + name, o)); await p.click('[data-si=google]'); await signed(p); await begin(p); if (shots) { await p.locator('#foot').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${shots}/foot-${name}.png` }); }
+    const bad = []; for (const v of ['week', 'clear', 'notes', 'lists', 'year']) { if (!(await p.locator(`#nav a[href="#${v}"]`).count())) { bad.push('no ' + v); continue; } await p.click(`#nav a[href="#${v}"]`); await p.waitForTimeout(150); const m = await p.evaluate(() => { const f = document.getElementById('foot').getBoundingClientRect(), d = document.documentElement; return [Math.round(d.scrollHeight - f.bottom - scrollY), d.scrollWidth - d.clientWidth, Math.round(f.top - document.querySelector('main').getBoundingClientRect().bottom)]; }); if (m.some(n => Math.abs(n) > 1)) bad.push(v + m); if (shots) await p.screenshot({ path: `${shots}/foot-${name}-${v}.png`, fullPage: true }); }
+    ok(`footer ends every page, ${name} ${bad.join(' ')}`, !bad.length && await p.locator('#foot a').getAttribute('href') === 'https://weekling.co/privacy.html' && !(await p.innerText('#foot')).includes('@'));
+  }
+  const ph = await go(await fresh('footapp', devices['iPhone 13']), 'http://localhost:8133/'); ok('no footer in the phone app', await ph.locator('#foot').count() === 0);
+}
 async function noApple() { const c = await fresh('x'), p = watch(await c.newPage()); await p.route('**/firebase-config.js', r => r.fulfill({ contentType: 'text/javascript', body: CONFIG.replace('apple:true', 'apple:false') })); await p.goto(SITE); await p.waitForSelector('.door'); if (shots) await p.screenshot({ path: shots + '/s3.png' }); ok('no Apple button until Apple is set up', await p.locator('#acct .apple').count() === 0 && await p.locator('#acct .google').count() === 1); }
 async function together() {
   const c = await fresh('ann'), p = await go(c); ok('website asks to sign in first', await p.locator('.door .si').count() === 2 && await p.locator('.door button').count() === 2);
@@ -45,5 +53,5 @@ async function realWindow() {
   }
 }
 for (const u of ['http://127.0.0.1:8085/emulator/v1/projects/demo-weekling/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-weekling/accounts']) await fetch(u, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
-await Promise.all((popup ? [realWindow] : [off, noApple, together, leaving]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
+await Promise.all((popup ? [realWindow] : [off, noApple, together, leaving, footer]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
 if (errs.length) bad++; console.log('errors', errs); await b.close(); process.exit(bad ? 1 : 0);
