@@ -3,7 +3,7 @@ on:
   push: { paths: ['mobile/**', 'index.html', '.github/workflows/mobile.yml'] }
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: "phone-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "phone-apps-${{ github.sha }}" }
 defaults: { run: { working-directory: mobile, shell: bash } }
 jobs:
   test:
