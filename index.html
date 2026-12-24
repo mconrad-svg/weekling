@@ -124,7 +124,7 @@ async function flush(){const R=()=>sample?sample.W:W;for(const k of Object.keys(
 const UNS='Your last change is not saved yet. Keep this page open; trying again.';
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden?flush():roll());
 let seen=thisWk();function roll(){const t=thisWk();if(t!==seen){if(cur===seen&&!sample)cur=t;seen=t;soft()}}
-const note=t=>{$('note').innerHTML=t?esc(t):sample?'This is a made-up sample week. Nothing here is saved. <button data-a="unsample">Back to my own weeks</button>':mode==='local'?'Saved in this browser only.':''};
+const note=t=>{$('note').innerHTML=t?esc(t):sample?'This is a made-up sample week. Nothing here is saved. <button data-a="unsample">Back to my own weeks</button>':''};
 function toast(t,u){undo=u||null;$('toast').innerHTML=`<span>${esc(t)}</span>`+(u?'<button data-a="undo">Undo</button>':'');$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').hidden=true},7000)}
 /* every structural change goes through here: it saves what differs and can be undone */
 function change(msg,fn,ks=[cur]){const was=ks.map(k=>clone(wk(k))),diff=()=>ks.map((k,i)=>Object.keys(was[i]).filter(f=>!same(was[i][f],W[k][f])));fn(...ks.map(wk));const D=diff();ks.forEach((k,i)=>D[i].length&&touch(k,...D[i]));render();
