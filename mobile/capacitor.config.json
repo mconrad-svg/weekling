@@ -1,0 +1,13 @@
+{
+  "appId": "app.weekling.planner",
+  "appName": "Weekling",
+  "webDir": "www",
+  "backgroundColor": "#0d4548",
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": false, "providers": ["google.com", "apple.com"] },
+    "SystemBars": { "insetsHandling": "css", "style": "DARK" }
+  },
+  "experimental": {
+    "ios": { "spm": { "swiftToolsVersion": "6.1", "packageTraits": { "@capacitor-firebase/authentication": ["Google"] } } }
+  }
+}

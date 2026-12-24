@@ -1,0 +1,25 @@
+rules_version = '2';
+// Everything is closed unless a rule below opens it. A person can reach only what is under their own id.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function mine(uid) { return request.auth != null && request.auth.uid == uid; }
+    function text(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+    function rows(d, k, n) { return !(k in d) || (d[k] is list && d[k].size() <= n); }
+    function week(d) {
+      return d.keys().hasOnly(['v','started','brought','aim','draft','sweep','items','habits','mood','lists','days','wrap','cap','hide'])
+        && d.v == 2
+        && (!('started' in d) || d.started is bool) && (!('brought' in d) || d.brought is bool)
+        && text(d, 'aim', 2000) && text(d, 'draft', 200000)
+        && rows(d, 'sweep', 2000) && rows(d, 'items', 2000) && rows(d, 'habits', 200) && rows(d, 'lists', 200)
+        && rows(d, 'mood', 7) && rows(d, 'days', 7) && rows(d, 'hide', 2000)
+        && (!('wrap' in d) || d.wrap is map)
+        && (!('cap' in d) || d.cap == null || (d.cap is list && d.cap.size() == 7));
+    }
+    match /users/{uid}/weeks/{id} {
+      allow read, delete: if mine(uid);
+      allow create, update: if mine(uid) && (
+        (id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && week(request.resource.data)) ||
+        (id == 'settings' && request.resource.data.keys().hasOnly(['toured','cal']) && request.resource.data.get('toured', true) is bool));
+    }
+  }
+}
