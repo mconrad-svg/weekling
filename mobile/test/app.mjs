@@ -13,7 +13,7 @@ const users = async () => (await (await fetch('http://127.0.0.1:9099/identitytoo
 const uidOf = async mail => (await users()).find(u => u.email === mail)?.localId;
 
 async function sync() {
-  const p = await phone('ada'); await shot(p, 'm1'); ok('asks how to sign in first', await p.locator('.door .si').count() === 2 && await p.locator('[data-guest]').count() === 1);
+  const p = await phone('ada'); await p.waitForSelector('.door'); await shot(p, 'm1'); ok('asks how to sign in first', await p.locator('.door .si').count() === 2 && await p.locator('[data-guest]').count() === 1);
   await p.evaluate(() => { window.CANCEL = 1; }); await p.tap('[data-si=apple]'); await p.waitForTimeout(200); ok('cancelling stays put, quietly', await p.locator('.door').count() === 1 && (await p.innerText('.say')) === ''); await p.evaluate(() => { window.CANCEL = 0; });
   await signIn(p); await begin(p); await p.fill('#aim', 'sail'); await p.waitForTimeout(1200); await p.reload(); await p.waitForSelector('#aim'); ok('stays signed in, week kept', await p.inputValue('#aim') === 'sail');
   const q = await phone('ada'); await signIn(q); await q.waitForSelector('#aim'); ok('second phone has the week', await q.inputValue('#aim') === 'sail');
