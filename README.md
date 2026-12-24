@@ -4,7 +4,7 @@
 
 **Try it: https://mconrad-svg.github.io/weekling/**
 
-A weekly planner and journal for life outside work, built around a ring of seven segments, one per day. Clear your head against a seven-minute timer, sort thoughts one card at a time, place them in day columns that show how much room is left, fill habit rings, note moods and wrap up the week.
+A weekly planner and journal for life outside work, built around a ring of seven segments, one per day. Clear your head against a seven-minute timer, sort thoughts one card at a time, place them in day columns that show how much room is left in the part of the day that is yours, fill habit rings, note moods and wrap up the week.
 
 Everything is in `index.html`, with no build step. Opened as a plain web page it saves in that browser only. As a Claude artifact it saves to the signed-in person's private storage. Weeks saved by the first version are converted when opened.
 
