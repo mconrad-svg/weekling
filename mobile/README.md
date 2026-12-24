@@ -4,14 +4,14 @@ The apps show the same `index.html` as the website. `src/` adds sign-in, private
 
 | | Where weeks are kept |
 |---|---|
-| No account | On that phone, or in that browser, only |
+| Builds without the Firebase files (testing only) | On that device only |
 | Google or Apple sign-in | Firebase, under that person's id, with a copy on each signed-in device for offline use |
 
 `firestore.rules` is what keeps people's weeks apart: an account can reach only its own, and only in the expected shape.
 
 ## Turning on accounts
 
-Until the Firebase files exist, everything works but sign-in is hidden.
+Until the Firebase files exist, the apps open without sign-in and save on the device, for testing only. Never publish such a build.
 
 1. **Firebase** (console.firebase.google.com): create a project. Build > Firestore Database > create it in production mode; choose the location carefully, it can't be changed.
 2. **Add two apps** to the project, one iOS and one Android, both with the id `app.weekling.planner`. The id is permanent once the app is in a store.
@@ -39,3 +39,5 @@ npm run test:app      # sign-in, offline, sharing between phones, deletion (need
 ```
 
 The tests use local stand-ins for Firebase and made-up people. `.github/workflows/mobile.yml` runs them on every push, builds both apps, and opens each on a simulated phone.
+
+Sign-in is required. Only Google is offered until `apple: true` is set in `firebase-config.js`, for the website and the apps. Apple requires its own sign-in, or an equivalent, in any App Store app that offers Google's.

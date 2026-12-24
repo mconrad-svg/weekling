@@ -1,5 +1,6 @@
 /* Turns on accounts on the website. These settings only identify the project and are meant to be public; firestore.rules
-   protects the data. Set `apple` to true once Apple sign-in is set up in Firebase. null turns accounts off. */
+   protects the data. Set `apple` to true once Apple sign-in is set up in Firebase. With null the website
+   needs no sign-in and saves in the browser. */
 window.WEEKLING_FIREBASE = {
   apiKey: 'AIzaSyAXYwsx-VWpdEXpe4IxPb5GuyEgimWGTqU',
   authDomain: 'weekling-e4e12.firebaseapp.com',
