@@ -13,7 +13,7 @@ const users = async () => (await (await fetch('http://127.0.0.1:9099/identitytoo
 const uidOf = async mail => (await users()).find(u => u.email === mail)?.localId;
 
 async function sync() {
-  const p = await phone('ada'); await p.waitForSelector('.door'); await shot(p, 'm1'); ok('asks how to sign in first', await p.locator('.door .si').count() === 2 && await p.locator('[data-guest]').count() === 1);
+  const p = await phone('ada'); await p.waitForSelector('.door'); await shot(p, 'm1'); ok('asks how to sign in first', await p.locator('.door .si').count() === 2 && await p.locator('.door button').count() === 2); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('no way around signing in', await p.locator('#acct[open] .door').count() === 1 && await p.locator('.hello, #aim').count() === 0);
   await p.evaluate(() => { window.CANCEL = 1; }); await p.tap('[data-si=apple]'); await p.waitForTimeout(200); ok('cancelling stays put, quietly', await p.locator('.door').count() === 1 && (await p.innerText('.say')) === ''); await p.evaluate(() => { window.CANCEL = 0; });
   await signIn(p); await begin(p); await p.fill('#aim', 'sail'); await p.waitForTimeout(1200); await p.reload(); await p.waitForSelector('#aim'); ok('stays signed in, week kept', await p.inputValue('#aim') === 'sail');
   const q = await phone('ada'); await signIn(q); await q.waitForSelector('#aim'); ok('second phone has the week', await q.inputValue('#aim') === 'sail');
@@ -27,8 +27,9 @@ async function sync() {
   await p.evaluate(() => { window.PERSON = 'bob'; }); await p.tap('[data-si=google]'); await p.waitForSelector('.hello'); ok('next person on this phone sees nothing of the last', !(await p.innerText('body')).includes('offline'));
 }
 async function guest() {
-  const p = await phone('cy'); await p.tap('[data-guest]'); await begin(p); await p.fill('#aim', 'guest aim'); await p.waitForTimeout(1200); await p.reload(); await p.waitForSelector('#aim'); ok('guest week kept, no door again', await p.inputValue('#aim') === 'guest aim');
-  await p.tap('#me'); await shot(p, 'm4'); await p.tap('[data-si=apple]'); await p.waitForSelector('[data-v=yes]'); await shot(p, 'm5'); await p.tap('[data-v=yes]'); await p.waitForSelector('#acct:not([open])', { state: 'attached' }); await p.waitForSelector('#aim'); ok('guest week moved into account', await p.inputValue('#aim') === 'guest aim');
+  const p = await phone('cy'); await p.waitForSelector('.door'); // weeks left on the phone by a build without accounts
+  await p.evaluate(() => { const d = new Date(), day = (d.getDay() + 6) % 7, m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - day), k = [m.getFullYear(), m.getMonth() + 1, m.getDate()].map(n => String(n).padStart(2, '0')).join('-'); localStorage.setItem('CapacitorStorage.weeks', JSON.stringify({ [k]: { v: 2, started: true, brought: true, aim: 'guest aim' } })); });
+  await p.tap('[data-si=apple]'); await p.waitForSelector('[data-v=yes]'); await shot(p, 'm5'); await p.tap('[data-v=yes]'); await p.waitForSelector('#acct:not([open])', { state: 'attached' }); await p.waitForSelector('#aim'); ok('week on the phone moved into account', await p.inputValue('#aim') === 'guest aim');
   await p.waitForTimeout(600); const uid = await uidOf('cy@example.com'); ok('it is in the database', await dbCount(uid) >= 1); await p.tap('#me'); ok('shows Apple sign-in', /with Apple/.test(await p.innerText('#acct')));
   await p.tap('[data-del]'); await shot(p, 'm6'); await p.tap('[data-v=""]'); ok('can change your mind', await dbCount(uid) >= 1);
   await p.tap('#me'); await p.tap('[data-del]'); await p.evaluate(() => { window.PERSON = 'dee'; }); await p.tap('[data-v=yes]'); await p.waitForSelector('text=different account'); ok('confirming as someone else deletes nothing', await dbCount(uid) >= 1 && !!(await uidOf('cy@example.com'))); await p.tap('[data-v=ok]');
