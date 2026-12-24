@@ -35,5 +35,6 @@ async function guest() {
   await signIn(p, 'apple'); await p.waitForSelector('#aim'); await p.tap('#me'); await p.tap('[data-del]'); await p.tap('[data-v=yes]'); await p.waitForSelector('text=account is deleted'); ok('delete removes weeks, sign-in and Apple link', await dbCount(uid) === 0 && !(await uidOf('cy@example.com')) && await p.evaluate(() => window.REVOKED?.length === 1));
   await p.tap('[data-v=ok]'); await p.waitForSelector('.door'); ok('back at the door', true);
 }
+for (const u of ['http://127.0.0.1:8085/emulator/v1/projects/demo-weekling/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-weekling/accounts']) await fetch(u, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } }); // start clean
 await Promise.all([sync, guest].map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 500)); })));
 if (errs.length) bad++; console.log('errors', errs); await b.close(); server.close(); process.exit(bad ? 1 : 0);
