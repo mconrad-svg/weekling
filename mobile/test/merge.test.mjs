@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { mergeWeek, filled } from '../src/merge.js';
+const blank = { v: 2, started: true, brought: true, aim: '', draft: '', sweep: [], items: [], habits: [], mood: [0,0,0,0,0,0,0], lists: [{ id: 'groceries', name: 'Groceries', items: [] }], days: ['','','','','','',''], wrap: { keep: '', hard: '', next: '' }, cap: null };
+const a = { ...blank, aim: 'rest', items: [{ id: '1', t: 'A' }], days: ['mon a','','','','','',''], habits: [{ id: 'h', n: 'Swim', goal: 2, on: [1,0,0,0,0,0,0] }], lists: [{ id: 'groceries', name: 'Groceries', items: [{ id: 'x', t: 'limes' }] }] };
+const b = { ...blank, aim: 'walk', items: [{ id: '2', t: 'B' }], days: ['mon b','tue b','','','','',''], habits: [{ id: 'k', n: 'swim ', goal: 3, on: [0,1,0,0,0,0,0] }], mood: [3,0,0,0,0,0,0], lists: [{ id: 'groceries', name: 'Groceries', items: [{ id: 'y', t: 'eggs' }] }], cap: [3,3,3,3,3,9,9] };
+test('keeps everything from both', () => { const m = mergeWeek(a, b);
+  assert.equal(m.aim, 'rest / walk'); assert.deepEqual(m.items.map(i => i.t), ['A', 'B']); assert.deepEqual(m.days.slice(0, 2), ['mon a\nmon b', 'tue b']);
+  assert.equal(m.habits.length, 1); assert.deepEqual(m.habits[0].on.slice(0, 2), [1, 1]); assert.deepEqual(m.lists[0].items.map(i => i.t), ['limes', 'eggs']); assert.equal(m.mood[0], 3); assert.deepEqual(m.cap, b.cap); });
+test('running it again changes nothing', () => { const m = mergeWeek(a, b); assert.deepEqual(mergeWeek(m, b), m); assert.deepEqual(mergeWeek(m, a), m); });
+test('nothing on one side', () => { assert.equal(mergeWeek(undefined, b), b); assert.equal(mergeWeek(a, undefined), a); });
+test('filled drops only empty fields', () => { assert.deepEqual(Object.keys(filled(blank)).sort(), ['brought', 'lists', 'started', 'v']); assert.ok('aim' in filled(a)); });

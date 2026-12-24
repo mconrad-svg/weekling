@@ -1,0 +1,66 @@
+name: Phone apps
+on:
+  push: { paths: ['mobile/**', 'index.html', '.github/workflows/mobile.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "phone-${{ github.ref }}", cancel-in-progress: true }
+defaults: { run: { working-directory: mobile, shell: bash } }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npm run test:rules
+      - run: npm run test:app
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm i --no-save playwright && npm run sync
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
+      - uses: actions/upload-artifact@v4
+        with: { name: weekling-android, path: mobile/android/app/build/outputs/apk/debug/app-debug.apk }
+      - name: Open it on a simulated phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          T=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-35;google_apis;x86_64"; yes | $T/sdkmanager --install "$I" emulator platform-tools > /dev/null
+          echo no | $T/avdmanager create avd -n p -k "$I" -d pixel_7; export PATH=$ANDROID_HOME/platform-tools:$PATH; mkdir -p shots
+          nohup $ANDROID_HOME/emulator/emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > emu.txt 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; sleep 10
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          node test/android.mjs || { adb logcat -d | grep -iE "capacitor|firebase|AndroidRuntime|weekling" | tail -60; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-android, path: mobile/shots }
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: xcodebuild -version && npm ci && npm run sync
+      - run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | grep -vE "warning:|note:" | tail -60
+      - name: Open it on a simulated iPhone
+        run: |
+          mkdir -p shots; U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null; xcrun simctl install $U dd/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch $U app.weekling.planner; sleep 25; xcrun simctl io $U screenshot shots/iphone-1-first-open.png
+          xcrun simctl spawn $U launchctl list | grep app.weekling.planner || { echo "The app closed by itself"; xcrun simctl spawn $U log show --last 2m --predicate 'process == "App"' | tail -60; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-iphone, path: mobile/shots }

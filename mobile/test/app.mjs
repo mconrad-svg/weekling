@@ -1,0 +1,39 @@
+/* Drives the phone app's screens in a browser, against local sign-in and database emulators. Made-up people only. */
+import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises';
+const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = createRequire((process.env.NODE_PATH || '/opt/node22/lib/node_modules').split(':')[0] + '/x.js')('playwright'); }
+const { chromium, devices } = pw, www = new URL('../www/', import.meta.url), shots = process.env.SHOTS;
+const server = createServer(async (q, r) => { const f = q.url.split('?')[0].slice(1) || 'index.html'; try { const b = await readFile(new URL(f, www)); r.writeHead(200, { 'content-type': { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' }[f.split('.').pop()] || 'text/plain' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(8130);
+const URL0 = 'http://127.0.0.1:8130/', b = await chromium.launch(), errs = []; let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n); };
+const phone = async who => { const c = await b.newContext(devices['iPhone 13']), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/could not start/i.test(m.text()) || /Content Security/.test(m.text()) && !/google\.com/.test(m.text())) errs.push(m.text()); }); await p.addInitScript(w => { window.PERSON = w; localStorage.setItem('weekling-tour', '1'); }, who); await p.goto(URL0); return p; };
+const shot = (p, n) => shots && p.screenshot({ path: `${shots}/${n}.png` });
+const signIn = async (p, how = 'google') => { await p.waitForSelector('.door'); await p.tap(`[data-si=${how}]`); await p.waitForSelector('#acct:not([open])', { state: 'attached' }); };
+const begin = async p => { await p.tap('.hello [data-a=start]'); await p.tap('#nav a[href="#week"]'); await p.waitForSelector('#aim'); };
+const dbCount = async uid => { const r = await fetch(`http://127.0.0.1:8085/v1/projects/demo-weekling/databases/(default)/documents/users/${uid}/weeks`, { headers: { Authorization: 'Bearer owner' } }); return (await r.json()).documents?.length || 0; };
+const users = async () => (await (await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-weekling/accounts:query', { method: 'POST', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' })).json()).userInfo || [];
+const uidOf = async mail => (await users()).find(u => u.email === mail)?.localId;
+
+async function sync() {
+  const p = await phone('ada'); await shot(p, 'm1'); ok('asks how to sign in first', await p.locator('.door .si').count() === 2 && await p.locator('[data-guest]').count() === 1);
+  await p.evaluate(() => { window.CANCEL = 1; }); await p.tap('[data-si=apple]'); await p.waitForTimeout(200); ok('cancelling stays put, quietly', await p.locator('.door').count() === 1 && (await p.innerText('.say')) === ''); await p.evaluate(() => { window.CANCEL = 0; });
+  await signIn(p); await begin(p); await p.fill('#aim', 'sail'); await p.waitForTimeout(1200); await p.reload(); await p.waitForSelector('#aim'); ok('stays signed in, week kept', await p.inputValue('#aim') === 'sail');
+  const q = await phone('ada'); await signIn(q); await q.waitForSelector('#aim'); ok('second phone has the week', await q.inputValue('#aim') === 'sail');
+  await q.fill('#aim', 'sail twice'); await q.locator('#nav a').first().focus(); await p.waitForFunction(() => document.getElementById('aim')?.value === 'sail twice'); ok('change reaches the first phone', true);
+  await p.context().setOffline(true); await p.evaluate(() => 0); await p.fill('#aim', 'offline edit'); await p.waitForTimeout(1100); await p.fill('#add-p1', 'offline card'); await p.press('#add-p1', 'Enter'); await p.waitForTimeout(1500);
+  await p.tap('#me'); ok('says offline', /offline/i.test(await p.innerText('#acct'))); await p.tap('[data-out]'); ok('warns before losing unsent changes', /haven't been sent/.test(await p.innerText('#acct'))); await p.tap('[data-v=""]');
+  ok('stays signed in after the warning', await p.inputValue('#aim') === 'offline edit'); await p.context().setOffline(false);
+  await q.waitForFunction(() => document.getElementById('aim')?.value === 'offline edit' && document.body.innerText.includes('offline card'), null, { timeout: 20000 }); ok('offline work arrives on the other phone', true);
+  const z = await phone('bob'); await signIn(z); await z.waitForSelector('.hello, #aim'); ok('another person sees none of it', await z.locator('.hello').count() === 1 && !(await z.innerText('body')).includes('offline'));
+  await p.waitForTimeout(500); await p.tap('#me'); await shot(p, 'm3'); await p.tap('[data-out]'); await p.waitForSelector('.door'); ok('signing out returns to the door', true);
+  await p.evaluate(() => { window.PERSON = 'bob'; }); await p.tap('[data-si=google]'); await p.waitForSelector('.hello'); ok('next person on this phone sees nothing of the last', !(await p.innerText('body')).includes('offline'));
+}
+async function guest() {
+  const p = await phone('cy'); await p.tap('[data-guest]'); await begin(p); await p.fill('#aim', 'guest aim'); await p.waitForTimeout(1200); await p.reload(); await p.waitForSelector('#aim'); ok('guest week kept, no door again', await p.inputValue('#aim') === 'guest aim');
+  await p.tap('#me'); await shot(p, 'm4'); await p.tap('[data-si=apple]'); await p.waitForSelector('[data-v=yes]'); await shot(p, 'm5'); await p.tap('[data-v=yes]'); await p.waitForSelector('#acct:not([open])', { state: 'attached' }); await p.waitForSelector('#aim'); ok('guest week moved into account', await p.inputValue('#aim') === 'guest aim');
+  await p.waitForTimeout(600); const uid = await uidOf('cy@example.com'); ok('it is in the database', await dbCount(uid) >= 1); await p.tap('#me'); ok('shows Apple sign-in', /with Apple/.test(await p.innerText('#acct')));
+  await p.tap('[data-del]'); await shot(p, 'm6'); await p.tap('[data-v=""]'); ok('can change your mind', await dbCount(uid) >= 1);
+  await p.tap('#me'); await p.tap('[data-del]'); await p.evaluate(() => { window.PERSON = 'dee'; }); await p.tap('[data-v=yes]'); await p.waitForSelector('text=different account'); ok('confirming as someone else deletes nothing', await dbCount(uid) >= 1 && !!(await uidOf('cy@example.com'))); await p.tap('[data-v=ok]');
+  await signIn(p, 'apple'); await p.waitForSelector('#aim'); await p.tap('#me'); await p.tap('[data-del]'); await p.tap('[data-v=yes]'); await p.waitForSelector('text=account is deleted'); ok('delete removes weeks, sign-in and Apple link', await dbCount(uid) === 0 && !(await uidOf('cy@example.com')) && await p.evaluate(() => window.REVOKED?.length === 1));
+  await p.tap('[data-v=ok]'); await p.waitForSelector('.door'); ok('back at the door', true);
+}
+await Promise.all([sync, guest].map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 500)); })));
+if (errs.length) bad++; console.log('errors', errs); await b.close(); server.close(); process.exit(bad ? 1 : 0);
