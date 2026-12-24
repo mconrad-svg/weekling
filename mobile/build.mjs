@@ -22,5 +22,5 @@ write(at('www/index.html'), html);
 write(at('www/app.css'), read(at('src/account.css'), 'utf8') + read(at('src/app.css'), 'utf8'));
 copyFileSync(at('node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2'), at('www/figtree.woff2'));
 await build({ entryPoints: [at('src/main.js')], bundle: true, format: 'iife', target: ['safari15', 'chrome100'], minify: !test, outfile: at('www/app.js'), define: { __ACCOUNTS__: String(!!accounts), __APPLE__: String(test || /apple: true/.test(read(at('../firebase-config.js'), 'utf8'))) },
-  plugins: test ? [swapIn({ auth: 'auth.emulator' })] : [] });
+  plugins: test ? [swapIn({ auth: 'auth.emulator', notify: 'notify.fake' })] : [] });
 console.log(`Built www (accounts ${accounts ? 'on' : 'off: add the two Firebase files to config/ to turn them on'})`);

@@ -36,6 +36,19 @@ async function guest() {
   await signIn(p, 'apple'); await p.waitForSelector('#aim'); await p.tap('#me'); await p.tap('[data-del]'); await p.tap('[data-v=yes]'); await p.waitForSelector('text=account is deleted'); ok('delete removes weeks, sign-in and Apple link', await dbCount(uid) === 0 && !(await uidOf('cy@example.com')) && await p.evaluate(() => window.REVOKED?.length === 1));
   await p.tap('[data-v=ok]'); await p.waitForSelector('.door'); ok('back at the door', true);
 }
+async function remind() {
+  const p = await phone('rae'); await signIn(p); await begin(p); await p.waitForTimeout(1500); ok('no reminder question on an empty week', await p.locator('[data-rem]').count() === 0);
+  const addToday = async t => { await p.fill('#add-p1', t); await p.press('#add-p1', 'Enter'); await p.locator(`.nest .it:has-text("${t}") .t`).tap(); };
+  const pick = async () => { await p.selectOption('#fd', String((new Date().getDay() + 6) % 7)); await p.tap('#itf .b'); };
+  await addToday('Water plants'); await pick(); await p.waitForSelector('[data-rem=on]'); await shot(p, 'r1'); await p.tap('[data-rem=on]'); await p.waitForFunction(() => window.NOTES.length > 14); ok('turning on sets daily and weekend reminders', true);
+  const all = () => p.evaluate(() => JSON.stringify(window.NOTES)); ok('they are kept', (await all()).includes('Plan your next week'));
+  await p.tap('#me'); await p.tap('[data-rems]'); await shot(p, 'r2'); await p.fill('[name=dailyAt]', '23:59'); await p.selectOption('[name=weekendDay]', '5'); await p.tap('#rem .b'); await p.waitForFunction(() => JSON.stringify(window.NOTES).includes('Water plants')); ok('today\'s list is in today\'s reminder', true); ok('weekend moved to Saturday', (await p.evaluate(() => window.NOTES.filter(n => n.id >= 200).every(n => new Date(n.at).getDay() === 6))));
+  await p.locator('.day .it:has-text("Water plants") .k').first().tap(); await p.waitForFunction(() => !JSON.stringify(window.NOTES).includes('Water plants')); ok('ticking it off updates the reminder', true);
+  const next = await p.evaluate(() => window.NOTES.find(n => n.id >= 200).week); await p.evaluate(k => window.TAP(k), next); await p.waitForSelector('main [data-a=start]'); ok('tapping the weekend nudge opens the next week', true);
+  await p.tap('main [data-a=start]'); await p.waitForFunction(k => !window.NOTES.some(n => n.id >= 200 && n.week === k), next); ok('no nudge once the week is started', true);
+  await p.reload(); await p.waitForSelector('#aim, [data-a=start]'); await p.waitForTimeout(1500); ok('not asked again', await p.locator('[data-rem]').count() === 0);
+  await p.waitForTimeout(800); await p.tap('#me'); await p.tap('[data-out]'); await p.waitForSelector('.door'); ok('signing out removes them', (await p.evaluate(() => window.NOTES.length)) === 0);
+}
 for (const u of ['http://127.0.0.1:8085/emulator/v1/projects/demo-weekling/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-weekling/accounts']) await fetch(u, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } }); // start clean
-await Promise.all([sync, guest].map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 500)); })));
+await Promise.all([sync, guest, remind].map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 500)); })));
 if (errs.length) bad++; console.log('errors', errs); await b.close(); server.close(); process.exit(bad ? 1 : 0);

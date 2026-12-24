@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node build.mjs",
     "sync": "node build.mjs && cap sync && node native.mjs",
-    "test": "node --test test/merge.test.mjs",
+    "test": "node --test test/merge.test.mjs test/reminders.test.mjs",
     "test:rules": "firebase emulators:exec --project demo-weekling --only firestore \"node --test test/rules.test.mjs\"",
     "test:app": "node build.mjs --test && firebase emulators:exec --project demo-weekling --only firestore,auth \"node test/app.mjs\"",
     "web": "node build.mjs --web",
@@ -23,6 +23,7 @@
     "@capacitor/core": "^9.2.1",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/preferences": "^9.0.3",
     "@capacitor/share": "^9.0.3"
   },

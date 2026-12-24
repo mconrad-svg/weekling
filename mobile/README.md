@@ -9,6 +9,10 @@ The apps show the same `index.html` as the website. `src/` adds sign-in, private
 
 `firestore.rules` is what keeps people's weeks apart: an account can reach only its own, and only in the expected shape.
 
+## Reminders
+
+The phone apps can remind people of the day's list and, at the weekend, to plan the next week (`src/reminders*.js`). The phone schedules them itself, two weeks ahead, and refreshes them whenever Weekling is used. The website has none.
+
 ## Turning on accounts
 
 Until the Firebase files exist, the apps open without sign-in and save on the device, for testing only. Never publish such a build.

@@ -4,6 +4,7 @@ import { App } from '@capacitor/app';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 export { deviceDb, readDevice, clearDevice } from './device.js';
+export * as reminders from './reminders.js';
 export const WEB = false, HERE = 'this phone', ON = 'on this phone';
 export const downloads = { async save({ filename, data }) {
   const b64 = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(data); });

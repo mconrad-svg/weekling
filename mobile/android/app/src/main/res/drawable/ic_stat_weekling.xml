@@ -1,0 +1,7 @@
+<!-- the logo as a plain shape, for the status bar -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="112" android:viewportHeight="112">
+    <group android:translateY="6">
+        <path android:strokeColor="#fff" android:strokeWidth="15" android:pathData="M79.2,67.5A34,34 0,0 1,60.5 82.3M54.5,83.7A34,34 0,0 1,31.3 78.4M26.5,74.6A34,34 0,0 1,16.1 53.1M16.1,46.9A34,34 0,0 1,26.5 25.4M31.3,21.6A34,34 0,0 1,54.5 16.3M60.5,17.7A34,34 0,0 1,79.2 32.5" />
+        <path android:fillColor="#fff" android:pathData="M78,38.5Q76,34.5 80.5,36L105,47Q110,50 105,53L80.5,64Q76,65.5 78,61.5Q82,50 78,38.5Z" />
+    </group>
+</vector>
