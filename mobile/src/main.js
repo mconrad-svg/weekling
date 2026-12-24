@@ -6,7 +6,7 @@ import { cloudDb, moveIn, eraseCloud, forgetCloud } from './cloud.js';
 import * as platform from './platform.js';
 const { reminders, WEB, HERE, ON, downloads, backButton, readDevice, clearDevice } = platform;
 
-const ACCOUNTS = __ACCOUNTS__, PRIVACY = 'https://mconrad-svg.github.io/weekling/privacy.html';
+const ACCOUNTS = __ACCOUNTS__, PRIVACY = 'https://weekling.co/privacy.html';
 const pref = { get: async key => (await Preferences.get({ key })).value, set: (key, value) => Preferences.set({ key, value }), drop: key => Preferences.remove({ key }) };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let started = false, user = null, cloud = null, box, leaving = false;

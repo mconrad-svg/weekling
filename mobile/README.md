@@ -25,7 +25,7 @@ Until the Firebase files exist, the apps open without sign-in and save on the de
 6. **Download the files again** after steps 3 and 5: `google-services.json` and `GoogleService-Info.plist`. In GitHub, Settings > Secrets and variables > Actions, paste their contents as `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST`. Also save the Android test key as `ANDROID_TEST_KEY` (a base64 debug keystore; its SHA-1 goes in step 5). It is only for test builds; the store version uses a different key. On a computer, put the Firebase files in `mobile/config/`, which git ignores.
 7. **Publish the rules**: paste `firestore.rules` into Firestore Database > Rules and press Publish, or run `npx firebase deploy --only firestore:rules --project <project id>`. Do this before anyone signs in.
 
-8. **The website**: in Firebase, add a third app of type Web and paste its settings into `firebase-config.js`. Set `apple` there to `true` once step 4 is done. These settings are meant to be public; the rules are what protect the data. Under Authentication > Settings > Authorized domains, add the website's address (now `mconrad-svg.github.io`). In Google Cloud > Credentials, limit the web key to that address and to the project's `firebaseapp.com` address.
+8. **The website**: in Firebase, add a third app of type Web and paste its settings into `firebase-config.js`. Set `apple` there to `true` once step 4 is done. These settings are meant to be public; the rules are what protect the data. Under Authentication > Settings > Authorized domains, add the website's address (`weekling.co` and `www.weekling.co`). In Google Cloud > Credentials, limit the web key to that address and to the project's `firebaseapp.com` address.
 
 ## On a computer
 
