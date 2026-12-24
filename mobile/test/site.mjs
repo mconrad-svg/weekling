@@ -1,0 +1,48 @@
+/* The website with accounts, against the local emulators: browser weeks, a phone and a computer on one account, two tabs, a shared computer.
+   `--popup` instead checks the real sign-in window (needs open internet access, so it runs on GitHub). */
+import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { existsSync } from 'node:fs';
+const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = createRequire((process.env.NODE_PATH || '/opt/node22/lib/node_modules').split(':')[0] + '/x.js')('playwright'); }
+const { chromium, devices } = pw, dir = p => new URL(p, import.meta.url), shots = process.env.SHOTS, popup = process.argv.includes('--popup'), type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+const serve = (port, find) => createServer(async (q, r) => { const f = q.url.split('?')[0].slice(1) || 'index.html'; try { const b = await find(f); r.writeHead(200, { 'content-type': type[f.split('.').pop()] || 'text/plain' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(port);
+const CONFIG = "window.WEEKLING_FIREBASE={apiKey:'fake',projectId:'demo-weekling',appId:'x',authDomain:'localhost',emulator:true}";
+serve(8131, f => f === 'firebase-config.js' ? CONFIG : readFile(existsSync(dir('../www-site/' + f)) ? dir('../www-site/' + f) : dir('../../' + f)));
+serve(8132, f => readFile(dir('../../' + f))); serve(8133, f => readFile(dir('../www/' + f)));
+const SITE = 'http://localhost:8131/', b = await chromium.launch(), errs = []; let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n); };
+const watch = p => { p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); return p; };
+const fresh = async (who, o = { viewport: { width: 1240, height: 860 } }) => { const c = await b.newContext(o); await c.addInitScript(w => { window.PERSON ||= w; localStorage.setItem('weekling-tour', '1'); }, who); return c; };
+const go = async (c, url = SITE) => { const p = watch(await c.newPage()); await p.goto(url); await p.waitForSelector('.hello, #aim, .door'); return p; };
+const aim = p => p.inputValue('#aim'), begin = async p => { await p.click('.hello [data-a=start]'); await p.click('#nav a[href="#week"]'); await p.waitForSelector('#aim'); };
+const signed = p => p.waitForFunction(() => document.getElementById('me')?.textContent === 'Account' && document.querySelector('.hello, #aim'));
+const cached = p => p.evaluate(async () => { let n = 0; for (const d of await indexedDB.databases()) if (/firestore/.test(d.name)) { const db = await new Promise((r, j) => { const q = indexedDB.open(d.name); q.onsuccess = () => r(q.result); q.onerror = j; }); if (db.objectStoreNames.contains('remoteDocumentsV14')) n += await new Promise(r => { db.transaction('remoteDocumentsV14').objectStore('remoteDocumentsV14').count().onsuccess = e => r(e.target.result); }); db.close(); } return n; });
+const users = async () => (await (await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-weekling/accounts:query', { method: 'POST', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' })).json()).userInfo || [];
+
+async function off() { const p = await go(await fresh('x'), 'http://localhost:8132/'); ok('no Firebase settings: website as before', await p.locator('#me').count() === 0 && /this browser only/.test(await p.innerText('body')) && !(await p.evaluate(() => window.claude))); }
+async function together() {
+  const c = await fresh('ann'), p = await go(c); ok('website opens without a sign-in wall', await p.locator('.door').count() === 0 && await p.innerText('#me') === 'Sign in' && /this browser only/.test(await p.innerText('body')));
+  await begin(p); await p.fill('#aim', 'from the browser'); await p.waitForTimeout(900);
+  await p.evaluate(() => localStorage.setItem('weekling:2026-01-05', JSON.stringify({ started: true, focus: 'old one', tasks: [], blocks: [], habits: [] }))); await p.reload(); await p.waitForSelector('#aim'); ok('unsigned week kept', await aim(p) === 'from the browser');
+  if (shots) { await p.click('#me'); await p.waitForTimeout(200); await p.screenshot({ path: shots + '/s1.png' }); } else await p.click('#me');
+  await p.click('[data-si=google]'); await p.waitForSelector('[data-v=yes]'); await p.click('[data-v=yes]'); await signed(p); await p.waitForSelector('#aim');
+  ok('browser weeks moved in, old format too', await aim(p) === 'from the browser' && await p.evaluate(() => !Object.keys(localStorage).some(k => /^weekling:\d/.test(k)))); ok('no longer says browser only', !/this browser only/.test(await p.innerText('body')));
+  if (shots) await p.screenshot({ path: shots + '/s2.png' });
+  const ph = await go(await fresh('ann', devices['iPhone 13']), 'http://localhost:8133/'); await ph.tap('[data-si=google]'); await ph.waitForSelector('#aim'); ok('phone app shows the website\'s week', await aim(ph) === 'from the browser');
+  await ph.fill('#aim', 'from the phone'); await ph.waitForTimeout(100); await ph.locator('#nav a').first().focus(); await p.waitForFunction(() => document.getElementById('aim')?.value === 'from the phone'); ok('phone change reaches the website', true);
+  await p.fill('#aim', 'from the computer'); await p.locator('#nav a').first().focus(); await ph.waitForFunction(() => document.getElementById('aim')?.value === 'from the computer'); ok('website change reaches the phone', true);
+  const t = await go(c); await signed(t); await t.waitForSelector('#aim'); ok('second tab works', await aim(t) === 'from the computer'); await p.waitForTimeout(500); ok('week is held in this browser while signed in', await cached(p) > 0);
+  await p.click('#me'); await p.click('[data-out]'); for (const x of [p, t]) await x.waitForFunction(() => document.getElementById('me')?.textContent === 'Sign in' && document.querySelector('.hello')); ok('signing out signs out both tabs, week gone', !(await t.innerText('body')).includes('from the') && !(await p.innerText('body')).includes('from the'));
+  await p.reload(); await p.waitForSelector('.hello'); await p.waitForTimeout(500); ok('nothing left behind on a shared computer', await cached(p) === 0);
+}
+async function leaving() {
+  const p = await go(await fresh('gus')); await p.evaluate(() => { window.CANCEL = 1; }); await p.click('#me'); await p.click('[data-si=google]'); await p.waitForTimeout(200); ok('closing the sign-in window changes nothing', (await p.innerText('.say')) === '' && await p.innerText('#me') === 'Sign in'); await p.evaluate(() => { window.CANCEL = 0; });
+  await p.click('[data-si=apple]'); await signed(p); await begin(p); await p.fill('#aim', 'temp'); await p.waitForTimeout(1200);
+  await p.click('#me'); await p.click('[data-del]'); await p.click('[data-v=yes]'); await p.waitForSelector('text=account is deleted'); ok('account deleted from the website', !(await users()).some(u => u.email === 'gus@example.com')); await p.click('[data-v=ok]'); await p.waitForFunction(() => document.getElementById('me')?.textContent === 'Sign in');
+}
+async function realWindow() {
+  const p = await go(await fresh('x')); for (const which of ['google', 'apple']) {
+    await p.click('#me'); await p.waitForTimeout(2500); const [w] = await Promise.all([p.waitForEvent('popup', { timeout: 20000 }), p.click(`[data-si=${which}]`)]); await w.waitForLoadState(); await w.click('#add-account-button', { timeout: 20000 }); await w.click('#autogen-button'); await w.click('#sign-in');
+    await signed(p); await p.click('#me'); ok(`${which} sign-in window works`, new RegExp('with ' + which, 'i').test(await p.innerText('#acct'))); await p.click('[data-out]'); await p.waitForFunction(() => document.getElementById('me')?.textContent === 'Sign in');
+  }
+}
+for (const u of ['http://127.0.0.1:8085/emulator/v1/projects/demo-weekling/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-weekling/accounts']) await fetch(u, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+await Promise.all((popup ? [realWindow] : [off, together, leaving]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
+if (errs.length) bad++; console.log('errors', errs); await b.close(); process.exit(bad ? 1 : 0);
