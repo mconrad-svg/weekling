@@ -4,7 +4,7 @@
 
 **Try it: https://weekling.co/**
 
-A weekly planner and journal for life outside work, built around a ring of seven segments, one per day. Write down what you want to do this week, sort it one card at a time, place the cards in day columns that show how much room is left in the part of the day that is yours, fill habit rings, note moods and wrap up the week.
+A weekly planner and journal for life outside work, built around a ring of seven segments, one per day. Write down what you want to do this week, sort it one card at a time, place the cards on the days, fill habit rings, note moods and wrap up the week.
 
 Everything is in `index.html`, with no build step. The website asks people to sign in and saves to their account; with accounts turned off it saves in that browser only. `account.js` and `account.css` are built from `mobile/src` with `npm run web`; `firebase-config.js` turns accounts on. As a Claude artifact it saves to the signed-in person's private storage. Weeks saved by the first version are converted when opened.
 

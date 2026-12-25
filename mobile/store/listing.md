@@ -19,7 +19,7 @@ Plan your life, not your job
 **Promotional text** (170)
 
 ```promo
-Make room for your people, your home, your projects and your rest. See what really fits in a week, and start fresh every Monday.
+Make room for your people, your home, your projects and your rest. Start fresh every Monday.
 ```
 
 **Keywords** (100)
@@ -33,13 +33,13 @@ habit tracker,to do list,journal,goals,routine,mood,reminders,family,tasks,organ
 ```description
 Work already has a calendar. Weekling is for everything else: your people, your home, your projects and your rest.
 
-Write down what you want to do this week. Sort it, one thing at a time. Then put it on a day, and see if it really fits.
-
-SEE WHAT FITS
-Set how much of each day is yours after work and other commitments. Each day shows how full it is, so you know when to move something or let it go.
+Write down what you want to do this week. Sort it, one thing at a time. Then put it on a day.
 
 SORT WHAT MATTERS
 Everything goes in one of three piles: has to happen, want to happen, or can wait.
+
+PLACE IT ON A DAY
+Seven days, each with a morning, afternoon and evening. Drag a card to where it goes and tick it off when it's done.
 
 FILL A RING FOR EACH HABIT
 One ring per habit, one segment per day. Pick days for a habit and it shows up in your week.
