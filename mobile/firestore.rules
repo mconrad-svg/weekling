@@ -22,6 +22,25 @@ service cloud.firestore {
         && text(request.resource.data, 'reply', 200)
         && request.resource.data.from in ['app','website'] && request.resource.data.at == request.time;
     }
+    // How many people have planned one week, two weeks and so on, by the week they began. No names or ids, and nobody can read it here.
+    // Each account adds one per week: its own marker has to move up by one in the same write.
+    match /users/{uid}/count/weeks {
+      allow read, delete: if mine(uid);
+      allow create: if mine(uid) && mark(request.resource.data) && request.resource.data.n == 1;
+      allow update: if mine(uid) && mark(request.resource.data) && request.resource.data.n == resource.data.n + 1 && request.resource.data.since == resource.data.since;
+    }
+    function mark(d) { return d.keys().hasOnly(['since','n']) && d.since.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.n is int && d.n <= 52; }
+    function marker() { return /databases/$(db)/documents/users/$(request.auth.uid)/count/weeks; }
+    function adds(since, was) {
+      let m = getAfter(marker()).data;
+      let key = (m.n < 10 ? 'week_0' : 'week_') + string(m.n);
+      return m.since == since && m.n == (exists(marker()) ? get(marker()).data.n : 0) + 1
+        && request.resource.data.diff(was).affectedKeys().hasOnly([key]) && request.resource.data[key] == was.get(key, 0) + 1;
+    }
+    match /counts/{since} {
+      allow create: if request.auth != null && adds(since, {});
+      allow update: if request.auth != null && adds(since, resource.data);
+    }
     match /users/{uid}/weeks/{id} {
       allow read, delete: if mine(uid);
       allow create, update: if mine(uid) && (

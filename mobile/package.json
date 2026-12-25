@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node build.mjs",
     "sync": "node build.mjs && cap sync && node native.mjs",
-    "test": "node --test test/merge.test.mjs test/reminders.test.mjs",
+    "test": "node --test test/merge.test.mjs test/reminders.test.mjs test/count.test.mjs",
     "test:rules": "firebase emulators:exec --project demo-weekling --only firestore \"node --test test/rules.test.mjs\"",
     "test:app": "node build.mjs --test && firebase emulators:exec --project demo-weekling --only firestore,auth \"node test/app.mjs\"",
     "web": "node build.mjs --web",

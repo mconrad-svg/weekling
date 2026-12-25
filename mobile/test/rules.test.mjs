@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test'; import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails as no, assertSucceeds as yes } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, collectionGroup, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, collectionGroup, serverTimestamp, writeBatch, increment } from 'firebase/firestore';
 let env, ada, bob, out; const D = '2026-12-21', week = { v: 2, started: true, brought: true, aim: 'x', draft: '', sweep: [], items: [{ id: 'a', t: 'hi' }], habits: [], mood: [0,0,0,0,0,0,0], lists: [], days: ['','','','','','',''], wrap: { keep: '', hard: '', next: '' }, cap: null };
 const at = (db, uid, id = D) => doc(db, `users/${uid}/weeks/${id}`);
 before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-weekling', firestore: { host: '127.0.0.1', port: 8085, rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') } }); await env.clearFirestore(); ada = env.authenticatedContext('ada').firestore(); bob = env.authenticatedContext('bob').firestore(); out = env.unauthenticatedContext().firestore(); await yes(setDoc(at(ada, 'ada'), week)); });
@@ -15,4 +15,12 @@ test('feedback: anyone can send, nobody can read or change', async () => {
   for (const db of [out, ada]) { await no(getDoc(to(db))); await no(getDocs(collection(db, 'feedback'))); await no(setDoc(to(db), f)); await no(deleteDoc(to(db))); }
   for (const x of [{ text: '' }, { text: 5 }, { text: 'x'.repeat(4001) }, { reply: 'x'.repeat(201) }, { from: 'x' }, { extra: 1 }, { at: new Date(0) }]) await no(setDoc(to(out, 'bad'), { ...f, ...x }));
   await no(setDoc(to(out, 'bad'), { text: 'x', from: 'app' }));
+});
+test('counting weeks: one step per account at a time, and no reading totals', async () => {
+  const S = '2026-12-28', add = (db, uid, n, { since = S, to = S, key = 'week_' + String(n).padStart(2, '0'), by = 1, mark = true, total = true, more = {} } = {}) => { const b = writeBatch(db); if (mark) b.set(doc(db, `users/${uid}/count/weeks`), { since, n }); if (total) b.set(doc(db, 'counts/' + to), { [key]: increment(by), ...more }, { merge: true }); return b.commit(); };
+  await yes(add(ada, 'ada', 1)); await yes(add(bob, 'bob', 1)); await yes(add(ada, 'ada', 2));
+  await env.withSecurityRulesDisabled(async c => { const d = (await getDoc(doc(c.firestore(), 'counts/' + S))).data(); if (d.week_01 !== 2 || d.week_02 !== 1) throw new Error(JSON.stringify(d)); });
+  await no(add(ada, 'ada', 2)); await no(add(ada, 'ada', 4)); await no(add(ada, 'ada', 3, { by: 5 })); await no(add(ada, 'ada', 3, { key: 'week_01' })); await no(add(ada, 'ada', 3, { to: '2026-12-21' })); await no(add(ada, 'ada', 3, { since: '2026-12-21', to: '2026-12-21' })); await no(add(ada, 'ada', 3, { mark: false })); await no(add(ada, 'bob', 2)); await no(add(ada, 'ada', 3, { more: { note: 'x' } })); await no(add(out, 'ada', 3));
+  for (const db of [ada, out]) { await no(getDoc(doc(db, 'counts/' + S))); await no(getDocs(collection(db, 'counts'))); await no(deleteDoc(doc(db, 'counts/' + S))); }
+  await no(getDoc(doc(bob, 'users/ada/count/weeks'))); await yes(getDoc(doc(ada, 'users/ada/count/weeks'))); await yes(deleteDoc(doc(ada, 'users/ada/count/weeks')));
 });

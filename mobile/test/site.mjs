@@ -17,6 +17,18 @@ const cached = p => p.evaluate(async () => { let n = 0; for (const d of await in
 const users = async () => (await (await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-weekling/accounts:query', { method: 'POST', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' })).json()).userInfo || [];
 
 async function off() { const p = await go(await fresh('x'), 'http://localhost:8132/'); ok('no Firebase settings: website as before', await p.locator('#me').count() === 0 && !(await p.evaluate(() => window.claude))); }
+async function counting() {
+  const get = async path => { const r = await fetch('http://127.0.0.1:8085/v1/projects/demo-weekling/databases/(default)/documents/' + path, { headers: { Authorization: 'Bearer owner' } }); return r.ok ? (await r.json()).fields : null; };
+  const until = async f => { for (let i = 0; i < 40; i++) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 250)); } };
+  const add = async (p, t) => { await p.click('.day.now .add'); await p.fill('#ft', t); await p.click('#itf .b'); }, monday = d => { d.setDate(d.getDate() - (d.getDay() + 6) % 7); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
+  const now = monday(new Date()), past = new Date(); past.setDate(past.getDate() - 21); const began = monday(past), at = async () => Object.fromEntries(Object.entries(await get('counts/' + began) || {}).map(([k, v]) => [k, +v.integerValue]));
+  const c = await fresh('hal'); await c.addInitScript(k => { if (!localStorage.getItem('put')) { localStorage.setItem('put', '1'); localStorage.setItem('weekling:' + k, JSON.stringify({ v: 2, started: true, brought: true, aim: '', draft: '', sweep: [], items: [{ id: 'q', t: 'Secret plan', p: 1, e: 1, d: 2, s: 0, done: false }], habits: [], mood: [0,0,0,0,0,0,0], lists: [], days: ['','','','','','',''], wrap: { keep: '', hard: '', next: '' } })); } }, began);
+  const p = await go(c); await p.click('[data-si=google]'); await p.click('[data-v=yes]'); await p.waitForSelector('main [data-a=start]'); await until(async () => (await at()).week_01); ok('an earlier week counts, by the week it began', (await at()).week_01 === 1 && !(await at()).week_02);
+  await p.click('main [data-a=start]'); await p.click('#nav a[href="#week"]'); await p.waitForSelector('.day.now'); await add(p, 'Buy limes'); await until(async () => (await at()).week_02); ok('second week counts once planned', (await at()).week_02 === 1);
+  await add(p, 'Call mum'); await p.waitForTimeout(3600); const q = await go(await fresh('hal', devices['iPhone 13']), 'http://localhost:8133/'); await q.tap('[data-si=google]'); await signed(q); await q.waitForTimeout(4200); await p.reload(); await signed(p); await p.waitForTimeout(3800);
+  const d = await at(); ok('more cards, a second device and reopening add nothing', d.week_01 === 1 && d.week_02 === 1 && Object.keys(d).length === 2); ok('totals hold only numbers', !/limes|secret|hal/i.test(JSON.stringify(await get('counts/' + began))));
+  const uid = (await users()).find(u => u.email?.startsWith('hal'))?.localId, before = await get(`users/${uid}/count/weeks`); await p.click('#me'); await p.click('[data-del]'); await p.click('[data-v=yes]'); await p.waitForSelector('text=account is deleted'); ok('deleting the account removes its marker, totals stay', !!before && !(await get(`users/${uid}/count/weeks`)) && (await at()).week_02 === 1);
+}
 async function feedback() {
   for (const [q, from] of [['', 'website'], ['?from=app', 'app']]) {
     const c = await fresh('x', q ? devices['iPhone 13'] : undefined), p = watch(await c.newPage()); await p.goto(SITE + 'support.html' + q); await p.fill('[name=text]', 'Nice <b>rings</b> ' + from); if (q) await p.fill('[name=reply]', 'pat'); if (shots) await p.screenshot({ path: `${shots}/help-${from}.png`, fullPage: true });
@@ -62,5 +74,5 @@ async function realWindow() {
   }
 }
 for (const u of ['http://127.0.0.1:8085/emulator/v1/projects/demo-weekling/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-weekling/accounts']) await fetch(u, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
-await Promise.all((popup ? [realWindow] : [off, noApple, together, leaving, footer, feedback]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
+await Promise.all((popup ? [realWindow] : [off, noApple, together, leaving, footer, feedback, counting]).map(f => f().catch(e => { bad++; console.log('FAIL', f.name, e.message.slice(0, 600)); })));
 if (errs.length) bad++; console.log('errors', errs); await b.close(); process.exit(bad ? 1 : 0);
