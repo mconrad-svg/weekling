@@ -50,8 +50,8 @@ Note your mood, write a few lines a day, and wrap up the week with what worked a
 KEEP YOUR LISTS
 A place for the lists that don't belong to a day.
 
-GET A NUDGE, ONLY WHEN IT HELPS
-A daily reminder on days with something on your list, and a weekend nudge to plan the next week. Both are optional and you choose the times.
+GET A KIND NUDGE AT THE RIGHT TIME
+A little encouragement each morning, afternoon and evening, but only when you've planned something for then. A weekend nudge helps you plan the next week. All optional, and you choose the times.
 
 ON YOUR PHONE AND COMPUTER
 Sign in to the same account on your phone or at weekling.co, and your weeks are there.

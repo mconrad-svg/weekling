@@ -23,7 +23,7 @@ Look in the Firebase console, under Firestore Database, in `counts`. There is on
 
 ## Reminders
 
-The phone apps can remind people of the day's list, on days that have one, and, at the weekend, to plan the next week (`src/reminders*.js`). The phone schedules them itself, two weeks ahead, and refreshes them whenever Weekling is used. The website has none.
+The phone apps can remind people each morning, afternoon and evening of what they planned for that part of the day, if it isn't done, and, at the weekend, to plan the next week (`src/reminders*.js`). The phone schedules them itself, two weeks ahead, and refreshes them whenever Weekling is used. The website has none.
 
 ## Turning on accounts
 

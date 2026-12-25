@@ -10,7 +10,7 @@ const SCENES = [
   ['sort', 'Sort what matters, one thing at a time', '#ff8a70', '#0b3032', async p => { await p.click('[data-a=tosort]'); await p.waitForSelector('.deck'); await p.evaluate(() => scrollTo(0, 0)); }],
   ['rings', 'Fill a ring for each habit', '#8fd3f4', '#0b3032', async p => { await tab(p, 'week'); await to(p, '.rings', 150); }],
   ['notes', 'Remember the good bits', '#0d4548', '#fff6df', async p => { await tab(p, 'notes'); await p.evaluate(() => scrollTo(0, 0)); }],
-  ['reminders', 'A nudge only when it helps', '#ffc933', '#0b3032', async p => { await tab(p, 'week'); await p.evaluate(() => scrollTo(0, 0)); await p.click('#me'); await p.click('[data-rems]'); await p.waitForSelector('#rem'); await p.evaluate(() => document.activeElement.blur()); }],
+  ['reminders', 'A kind nudge at the right time', '#ffc933', '#0b3032', async p => { await tab(p, 'week'); await p.evaluate(() => scrollTo(0, 0)); await p.click('#me'); await p.click('[data-rems]'); await p.waitForSelector('#rem'); await p.evaluate(() => document.activeElement.blur()); }],
 ];
 const SIZES = { iphone: { w: 1320, h: 2868, view: [402, 840], scale: 3, big: 116 }, ipad: { w: 2064, h: 2752, view: [834, 1090], scale: 2.4, big: 124 }, android: { w: 1080, h: 2160, view: [402, 770], scale: 3, big: 92 } };
 const b = await chromium.launch(), font = (await readFile(at('../www/figtree.woff2'))).toString('base64'), logo = await readFile(at('../../brand/logo-on-dark.svg'), 'utf8');
