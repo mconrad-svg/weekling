@@ -1,6 +1,8 @@
 /* Opens the installed Android app, starts a week, closes the app completely and checks the week is still there. */
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
-const { _android } = createRequire(import.meta.url)('playwright'), id = 'app.weekling.planner', sh = c => execSync('adb shell ' + c, { maxBuffer: 1 << 28 }).toString();
+const { _android } = createRequire(import.meta.url)('playwright'), id = 'app.weekling.planner';
+/* the link to the simulated phone can drop for a moment, above all when its clock jumps; reconnect and ask again before giving up */
+const sh = (c, left = 4) => { try { return execSync('adb shell ' + c, { maxBuffer: 1 << 28, timeout: 60000 }).toString(); } catch (e) { if (!left) throw e; console.log('asking the phone again:', c.slice(0, 40), String(e.stderr || e.message).trim().slice(0, 120)); execSync('sleep 3; timeout 60 adb wait-for-device'); return sh(c, left - 1); } };
 const [d] = await _android.devices(); d.setDefaultTimeout(90000);
 const open = async () => { sh(`am start -W -n ${id}/.MainActivity`); const p = await (await d.webView({ pkg: id })).page(); p.setDefaultTimeout(60000); return p; };
 let p = await open(); 
@@ -16,7 +18,7 @@ await p.fill('#add-p1', 'Water the plants'); await p.press('#add-p1', 'Enter'); 
 await p.waitForSelector('[data-rem=on]'); await p.waitForTimeout(500); await d.screenshot({ path: 'shots/android-2b-reminder-question.png' }); await p.evaluate(() => window.weeklingReminders()); await p.fill('[name=dailyAt]', hm); await p.evaluate(() => document.querySelector('#rem .b').click()); await p.waitForTimeout(2500); sh('input keyevent KEYCODE_HOME');
 const queued = sh('dumpsys alarm').split('\n').filter(l => l.includes(id) && /RTC_WAKEUP|tag=/.test(l)); console.log('alarms Android holds for Weekling:', queued.length, queued[0]?.trim());
 // Android may deliver these up to an hour late to save battery, so move the clock past that instead of waiting
-execSync('adb root'); execSync('adb wait-for-device'); await new Promise(r => setTimeout(r, 3000)); const was = Number(sh('date +%s')); sh('settings put global auto_time 0'); sh(`date @${was + 70 * 60}`); sh('am broadcast -a android.intent.action.TIME_SET > /dev/null');
+const was = Number(sh('date +%s')); sh('settings put global auto_time 0'); sh(`date @${was + 70 * 60}`); sh('am broadcast -a android.intent.action.TIME_SET > /dev/null');
 let note = ''; for (let i = 0; i < 25 && !note; i++) { await new Promise(r => setTimeout(r, 4000)); if (sh('dumpsys notification --noredact').includes('Water the plants')) note = 'arrived'; } console.log('reminder set for', hm, note || 'DID NOT ARRIVE'); if (!note) console.log(sh('logcat -d').split('\n').filter(l => /LocalNotif|Reminders:|Notification.*weekling/i.test(l)).slice(-25).join('\n'));
 if (note) { sh('cmd statusbar expand-notifications'); await new Promise(r => setTimeout(r, 2000)); await d.screenshot({ path: 'shots/android-2c-reminder.png' }); sh('cmd statusbar collapse'); }
 sh(`date @${Number(sh('date +%s')) - 70 * 60}`);

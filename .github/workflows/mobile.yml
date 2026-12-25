@@ -42,6 +42,8 @@ jobs:
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; echo no | $T/avdmanager create avd -n p -k "$I" -d pixel_7; export PATH=$ANDROID_HOME/platform-tools:$PATH; mkdir -p shots
           nohup $ANDROID_HOME/emulator/emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > emu.txt 2>&1 &
           timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; sleep 10
+          # the test moves the phone's clock, which needs root; switching restarts the link, so do it before anything else
+          for i in 1 2 3 4 5 6; do adb root || true; sleep 3; timeout 60 adb wait-for-device || true; [ "$(adb shell id -u | tr -d '\r')" = 0 ] && break; done; [ "$(adb shell id -u | tr -d '\r')" = 0 ]
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           node test/android.mjs || { adb logcat -d | grep -iE "capacitor|firebase|AndroidRuntime|weekling" | tail -60; exit 1; }
       - name: Build the real app, once the Firebase files and test key have been saved as secrets
