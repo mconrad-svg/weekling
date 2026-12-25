@@ -9,6 +9,14 @@ The apps show the same `index.html` as the website. `src/` adds sign-in, private
 
 `firestore.rules` is what keeps people's weeks apart: an account can reach only its own, and only in the expected shape.
 
+## Store listing
+
+`store/listing.md` has the text for both stores, and `npm run shots` retakes the pictures from the app.
+
+## Feedback
+
+`support.html` saves messages to the `feedback` collection. Read them in the Firebase console, under Firestore Database. The rules let anyone send one and nobody else read them.
+
 ## Reminders
 
 The phone apps can remind people of the day's list, on days that have one, and, at the weekend, to plan the next week (`src/reminders*.js`). The phone schedules them itself, two weeks ahead, and refreshes them whenever Weekling is used. The website has none.
