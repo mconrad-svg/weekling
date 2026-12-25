@@ -17,6 +17,10 @@ The apps show the same `index.html` as the website. `src/` adds sign-in, private
 
 `support.html` saves messages to the `feedback` collection. Read them in the Firebase console, under Firestore Database. The rules let anyone send one and nobody else read them.
 
+## How many people come back
+
+Look in the Firebase console, under Firestore Database, in `counts`. There is one entry for each week people began, such as `2026-12-28`. In it, `week_01` is how many people from that group have planned at least one week, `week_02` at least two, and so on. A week counts once something is on a day.
+
 ## Reminders
 
 The phone apps can remind people of the day's list, on days that have one, and, at the weekend, to plan the next week (`src/reminders*.js`). The phone schedules them itself, two weeks ahead, and refreshes them whenever Weekling is used. The website has none.

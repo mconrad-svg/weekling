@@ -56,7 +56,7 @@ A daily reminder on days with something on your list, and a weekend nudge to pla
 ON YOUR PHONE AND COMPUTER
 Sign in to the same account on your phone or at weekling.co, and your weeks are there.
 
-No ads. No tracking. Delete your account and everything in it whenever you like.
+No ads, and no tracking across other apps. Delete your account and everything in it whenever you like.
 ```
 
 **Links**
@@ -75,6 +75,7 @@ No ads. No tracking. Delete your account and everything in it whenever you like.
 | Name, email address | Yes | App functionality |
 | User ID | Yes | App functionality |
 | Other user content (plans, notes, habits, moods, lists) | Yes | App functionality |
+| Product interaction (a count of weeks planned) | No | Analytics |
 | Customer support (help page messages) | No | App functionality |
 
 Check these against Firebase's own data disclosure page just before submitting, because its list changes.

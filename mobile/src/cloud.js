@@ -1,13 +1,14 @@
 /* Weeks for someone with an account: Firestore, which keeps a copy on the phone and catches up when it's back online. */
 import { FirebaseFirestore as store } from '@capacitor-firebase/firestore';
 import { filled, mergeWeek } from './merge.js';
+import { countWeeks, eraseCount } from './count.js';
 const copy = o => JSON.parse(JSON.stringify(o)), wait = ms => new Promise(r => setTimeout(r, ms));
 const path = (uid, id) => `users/${uid}/weeks${id ? '/' + id : ''}`;
 /* asks the server, not the phone's copy; rejects or says no while offline */
 const reached = async uid => (await store.getDocument({ reference: path(uid, 'settings') })).snapshot.metadata.fromCache === false;
 
 export function cloudDb(uid, { onTrouble }) {
-  let confirmed = false, waiting = false, closed = false, stop = null;
+  let confirmed = false, waiting = false, closed = false, stop = null; const count = countWeeks(uid);
   /* a write is safe once it's queued on the phone, so being offline must not hold up the next one */
   const settle = p => { p.catch(e => { if (!closed) onTrouble(e); }); return Promise.race([p, wait(navigator.onLine === false ? 300 : 4000)]); };
   const db = { collection: () => ({
@@ -35,7 +36,7 @@ export function cloudDb(uid, { onTrouble }) {
       update(d) { return closed ? Promise.resolve() : settle(store.updateDocument({ reference: path(uid, id), data: copy(d) })); },
     }),
   }) };
-  return { db, waiting: () => waiting, async close() { closed = true; if (stop) await store.removeSnapshotListener({ callbackId: stop }).catch(() => {}); } };
+  return { db, waiting: () => waiting, async close() { closed = true; count.stop(); if (stop) await store.removeSnapshotListener({ callbackId: stop }).catch(() => {}); } };
 }
 
 /* moves weeks from the phone into the account; the phone's copy is only cleared by the caller after this succeeds */
@@ -49,6 +50,7 @@ export async function moveIn(uid, weeks) {
 }
 export async function eraseCloud(uid) {
   if (!(await reached(uid))) throw new Error('offline');
+  await eraseCount(uid);
   const { snapshots } = await store.getCollection({ reference: path(uid) });
   for (let i = 0; i < snapshots.length; i += 400)
     await store.writeBatch({ operations: snapshots.slice(i, i + 400).map(d => ({ type: 'delete', reference: path(uid, d.id) })) });
